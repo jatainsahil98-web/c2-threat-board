@@ -47,8 +47,8 @@ button.pri,button.sel{background:var(--acc);color:#04121C;border-color:var(--acc
 .col{display:grid;gap:14px;align-content:start}
 .panel{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:var(--glow)}
 .ph{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}.ph h2{margin:0}.ph span{font-size:12px;color:var(--soft)}
-.fig{position:relative;min-height:520px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
-.spec{position:relative;height:130px}.spec canvas{position:absolute;inset:0;width:100%;height:100%}
+.fig{position:relative;min-height:520px}.fig>svg{position:absolute;top:0;left:0;right:0;bottom:0;width:100%;height:100%}
+.spec{position:relative;height:130px}.spec canvas{position:absolute;top:0;left:0;right:0;bottom:0;width:100%;height:100%}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px}
 .btns{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px}
 .btns button{text-align:left;line-height:1.25;background:var(--bg)}
@@ -101,7 +101,7 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:700;min-height:44px;d
 @media(max-width:980px){.app{grid-template-columns:minmax(0,1fr)}.side{position:static;height:auto;flex-direction:column}.tabs{flex-direction:row;overflow-x:auto}.tabs a{flex:none}.grid,.row2{grid-template-columns:minmax(0,1fr)}.fig{min-height:380px}.badge{margin-top:0}}
 @media(max-width:600px){.kstrip{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700;color:var(--soft)}.stack td:empty{display:none}.bars .b{grid-template-columns:minmax(0,8em) minmax(0,1fr) 3em}}
 .sim{font-size:12px;color:var(--soft);margin:4px 0 0}
-</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table');c.dataset.l=t.tHead?.rows[0]?.cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table');var r=t.tHead&&t.tHead.rows[0];var ce=r&&r.cells[i];c.dataset.l=ce?ce.textContent:''}}).observe(document,{childList:true,subtree:true})</script><script>window.addEventListener('error',function(e){var b=document.getElementById('errbar');if(!b){b=document.createElement('div');b.id='errbar';b.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99;background:#5a1410;color:#fff;font:14px Inter,Arial;padding:10px 16px';document.body&&document.body.appendChild(b);}b.textContent='Dashboard error: '+(e.message||e)+' (line '+(e.lineno||'?')+'). Please send a screenshot of this bar. Browser: '+navigator.userAgent;});</script></head><body>
 <div class="app">
 <aside class="side">
 <div class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="none" stroke="#39C6F4" stroke-opacity=".5"/><circle cx="17" cy="17" r="9" fill="none" stroke="#39C6F4" stroke-opacity=".35"/><path d="M17 17 L30 9" stroke="#3DDC97" stroke-width="2"/><circle cx="24" cy="12" r="2.5" fill="#FF6B5E"/></svg><div><b>C2 Threat Board</b><span>Company operations picture</span></div></div>
@@ -145,7 +145,7 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:700;min-height:44px;d
 <div class="panel"><h2>Which defence counters which threat</h2>
 <p class="sim" style="margin-bottom:10px">Each cell is the share of a threat’s effect a defence removes in the simulator. “With your defences” uses the defences ticked in the Operations picture. Select a row to read about the threat.</p>
 <div class="scroll"><table class="mx" id="mx"></table></div>
-<div class="legend"><span><i style="background:color-mix(in srgb,var(--ok) 25%,transparent)"></i>Some effect</span><span><i style="background:color-mix(in srgb,var(--ok) 80%,transparent)"></i>Strong effect</span><span>– none</span></div></div>
+<div class="legend"><span><i style="background:rgba(61,220,151,.25)"></i>Some effect</span><span><i style="background:rgba(61,220,151,.7)"></i>Strong effect</span><span>– none</span></div></div>
 <div class="row2"><div class="panel"><h2>Defence value ranking</h2><p class="sim">How many threats each defence counters, weighted by strength.</p><div class="bars" id="dval"></div></div>
 <div class="panel exp"><h2 id="mT">Threat detail</h2><dl id="mB"><dd>Select a row in the matrix.</dd></dl></div></div>
 </section>
@@ -184,287 +184,775 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:700;min-height:44px;d
 <p class="note">Unclassified training aid built from open sources. Threat descriptions are conceptual. Simulator values and technology ratings are illustrative and not official assessments.</p>
 </main></div>
 
-<script>
-const TECH={
-comms:{name:'Communications',crit:['Jam resistance','Low detectability','Bandwidth','Range','Independence from third parties','Company deployability'],items:[
-['Legacy fixed-frequency VHF',[1,1,1,2,5,5],'Simple and robust but easy to jam, intercept and locate. Fallback voice only.'],
-['Frequency-hopping VHF',[3,3,2,2,5,5],'The current combat-net workhorse. Hopping makes jamming and interception harder.'],
-['Wideband SDR / MANET mesh',[3,3,4,3,5,3],'Self-healing mesh carrying data and BMS traffic; needs training and power.'],
-['HF with ALE / NVIS',[2,2,1,5,5,4],'Beyond line of sight to battalion and brigade without satellites; low data rate, skywave can be located.'],
-['GEO satcom',[2,2,3,5,2,3],'Wide coverage, but depends on a provider’s ground segment, as Viasat 2022 showed.'],
-['LEO satcom (Starlink-type)',[4,3,5,5,1,4],'High bandwidth and hard to jam, but a commercial provider decides who connects (Feb 2026).'],
-['Commercial 4G / 5G',[1,1,5,3,1,5],'Convenient and fast, but tracked, interceptable and switched off with the towers. Rear areas only.'],
-['Field line / fibre',[5,5,4,1,5,2],'Cannot be jammed and emits nothing; slow to lay and fixes you in place. Ideal for defence.'],
-['Runner / liaison officer',[5,4,1,1,5,5],'Always works and leaves no electronic trace; slow and risky.']]},
-pnt:{name:'Navigation and timing (PNT)',crit:['Jam resistance','Spoof resistance','Accuracy','Needs no external signal','Company deployability'],items:[
-['Civil single-frequency GNSS',[1,1,4,2,5],'Cheap and everywhere; the easiest target for jamming and spoofing.'],
-['Multi-constellation, multi-frequency GNSS',[2,2,5,2,5],'GPS + NavIC + Galileo + others makes simple attacks harder and spots inconsistencies.'],
-['Restricted military signals (GPS M-code, NavIC RS)',[3,4,5,2,3],'Encrypted signals resist spoofing; need authorised receivers and keys.'],
-['Anti-jam antenna (CRPA) + GNSS',[5,3,5,2,2],'Steers nulls towards jammers. Heavy and costly: vehicles and key nodes.'],
-['Inertial navigation (INS / IMU)',[5,5,2,5,3],'Immune to RF attack but drifts over time; pair with periodic fixes.'],
-['Terrestrial radio-nav (eLoran-type)',[4,3,3,3,1],'High-power ground signals are hard to jam; coverage depends on national infrastructure.'],
-['Map, compass and terrain association',[5,5,2,5,5],'Cannot be attacked electronically; depends on training. The final PACE step.'],
-['Vision / terrain-matching navigation (drones)',[5,4,3,5,2],'Drones navigate by camera against stored maps; increasingly used in Ukraine.']]},
-cuas:{name:'Counter-drone',crit:['Against radio-controlled drones','Against fibre-optic / autonomous drones','Low own signature','Range','Company deployability'],items:[
-['Passive RF detector',[4,1,5,3,4],'Hears drone control links and warns; deaf to fibre-optic and fully autonomous drones.'],
-['Small surveillance radar',[4,4,2,4,2],'Sees all drones in any weather, but it emits and is clutter-sensitive.'],
-['EO / IR camera',[3,4,5,2,3],'Confirms and tracks; limited by line of sight and weather.'],
-['Acoustic sensors',[2,3,5,1,5],'Cheap early warning at short range; noisy battlefields reduce performance.'],
-['Portable RF jammer',[4,1,1,2,4],'Breaks radio links; useless against fibre-optic drones and itself an emitter.'],
-['Shotgun / small arms drills',[3,3,5,1,5],'Last-ditch defence that works against every drone type at very short range.'],
-['Interceptor drones',[4,4,3,4,3],'Drone-on-drone kills, expanding fast in Ukraine; needs trained pilots.'],
-['Nets, overhead cover, concealment',[3,4,5,1,5],'Passive protection that defeats fibre-optic and autonomous drones too.'],
-['Laser / directed energy',[4,4,3,3,1],'Emerging; power-hungry and costly. Not company level yet.']]},
-sec:{name:'Device and network security',crit:['Protects a captured device','Stops phishing','Stops network intrusion','Easy to deploy','Works offline']}};
-TECH.sec.items=[
-['National-grade radio encryption',[3,1,4,4,5],'Protects traffic on the net; keys must be revoked if a set is lost.'],
-['Mobile device management + remote wipe',[4,2,3,3,2],'Lets signals lock or wipe a lost tablet; needs connectivity to work.'],
-['Full-disk encryption + strong PIN',[5,1,2,5,5],'Makes a captured device much less useful; cheap and immediate.'],
-['Phishing awareness training',[1,4,2,5,5],'Trains soldiers to spot lures like APT36’s; needs regular refreshers.'],
-['Hardware tokens / multi-factor login',[3,5,3,3,3],'Stolen passwords alone stop working.'],
-['Zero-trust architecture (NIST SP 800-207)',[4,4,5,1,2],'Every device and user verified every time; a programme, not a quick fix.'],
-['Mobile endpoint detection',[3,3,4,2,2],'Spots malware such as Infamous Chisel; rare on tactical devices today.']];
-
-const CASES=[
-{y:2020,c:'Nagorno-Karabakh',t:'Drones and decoys break air defence',v:['df','jam'],e:'Decoy An-2s baited radars to switch on; TB2s and loitering munitions destroyed them. EW helped only for days.',l:'Switching on reveals you: manage signature and use decoys.',s:'CSIS'},
-{y:2022,c:'Ukraine',t:'Viasat KA-SAT wiped at H-hour',v:['sat'],e:'Misconfigured VPN let attackers wipe tens of thousands of modems an hour before the invasion.',l:'Expect the first blow on C2; keep PACE steps independent of one provider.',s:'Viasat; SentinelOne'},
-{y:2022,c:'Ukraine',t:'Spectrum continually disrupted',v:['jam','df'],e:'RUSI found about 90% of drones were lost in the first months, largely to EW.',l:'Plan for drone and link losses at scale.',s:'RUSI'},
-{y:2023,c:'Ukraine',t:'Makiivka: phones and concentration',v:['df'],e:'At least 89 Russian soldiers killed; Russia blamed massed phone use.',l:'Phone discipline and dispersion save lives.',s:'AP/PBS'},
-{y:2023,c:'Ukraine',t:'Infamous Chisel targets military tablets',v:['dev'],e:'GRU malware for captured Ukrainian Android devices stole data and scanned networks.',l:'Treat a lost device as a cyber incident.',s:'ASD/CISA'},
-{y:2023,c:'Israel',t:'7 October: sensors and comms hit first',v:['jam','info'],e:'Drones dropped munitions on towers, cameras and comms; bases overrun.',l:'Keep manned observation and fallback reporting.',s:'CTC West Point'},
-{y:2023,c:'Ukraine',t:'Kyivstar mobile network crippled',v:['sat'],e:'About 24 million subscribers lost service after months of hidden access.',l:'Never rely on civilian telecoms for C2.',s:'CFR'},
-{y:2024,c:'Lebanon',t:'Pagers and radios turned into weapons',v:['supply'],e:'Thousands of devices exploded on 17–18 Sep; Hezbollah’s network abandoned.',l:'Supply-chain security is C2 security.',s:'PBS; Axios'},
-{y:2025,c:'India–Pakistan',t:'Op Sindoor cyber and disinformation',v:['phish','info','gnss'],e:'1.5 million attacks reported, ~150 successful; APT36 phishing; deepfakes.',l:'Train lure reporting and trusted information channels.',s:'RUSI; ORF; IDSA'},
-{y:2025,c:'Baltic',t:'Regional GNSS interference surge',v:['gnss'],e:'Swedish airspace reports up from 55 (2023) to 733 (2025).',l:'Never trust a single position source.',s:'Swedish Transport Agency'},
-{y:2026,c:'Ukraine',t:'Russian Starlink and Telegram cut',v:['sat','jam'],e:'Unverified terminals disabled; Russian drone teams and HQs lost contact along much of the front.',l:'Fit multiple links; drill mission command.',s:'CEPA; Jamestown'}];
-
-const LIB=[
-['Joint Doctrine for Cyberspace Operations','HQ Integrated Defence Staff (India)',2024,'Doctrine','India','India’s first joint keystone doctrine for planning and conducting cyberspace operations, and for awareness at all levels.','https://theprint.in/defence/in-a-first-armed-forces-release-joint-doctrine-meant-to-guide-commanders-in-cyberspace-ops/2136923'],
-['AJP-3.20 Allied Joint Doctrine for Cyberspace Operations','NATO',2020,'Doctrine','NATO / Europe','Treats cyberspace as an operational domain and sets how cyber effects integrate into joint operations.','https://www.gov.uk/government/publications/allied-joint-doctrine-for-cyberspace-operations-ajp-320'],
-['FM 3-12 Cyberspace Operations and Electromagnetic Warfare','US Army',2021,'Doctrine','USA','Integrates cyber and EW into operations at every echelon, including brigade and below.','https://irp.fas.org/doddir/army/fm3-12.pdf'],
-['Preliminary Lessons in Conventional Warfighting (Feb–Jul 2022)','RUSI (Watling, Reynolds)',2022,'Think tank','UK','About 90% of drones lost; spectrum “continually disrupted”; disperse C2; civilian buildings don’t make HQs survivable.','https://rusi.org/explore-our-research/publications/special-resources/preliminary-lessons-conventional-warfighting-russias-invasion-ukraine-february-july-2022'],
-['Preliminary Lessons from Ukraine’s Offensive Operations, 2022–23','RUSI',2023,'Think tank','UK','How EW, drones and mines shaped Ukraine’s 2023 offensive and constrained massed manoeuvre.','https://rusi.org/explore-our-research/publications/special-resources/preliminary-lessons-ukraines-offensive-operations-2022-23'],
-['Operation Sindoor and India–Pakistan’s Escalated Rivalry in Cyberspace','RUSI (Patil)',2025,'Think tank','UK / India','Cyber ran alongside kinetic action but did not change the military balance; disinformation was the bigger effect.','https://www.rusi.org/explore-our-research/publications/commentary/operation-sindoor-and-india-pakistans-escalated-rivalry-cyberspace'],
-['Systems Confrontation and System Destruction Warfare','RAND (Engstrom)',2018,'Think tank','USA / China','The PLA’s theory of victory is to paralyse the adversary’s operational system, with C2 and information systems as key targets.','https://www.rand.org/pubs/research_reports/RR1708.html'],
-['Future C2 and Counter-C2 Systems','RAND Europe (van Soest et al.)',2026,'Think tank','UK / Europe','Counter-C2 tools favour disruption and are hard to attribute; redundancy limits their effects; commercial infrastructure adds risk.','https://www.rand.org/pubs/research_reports/RRA4734-3.html'],
-['The Air and Missile War in Nagorno-Karabakh','CSIS',2021,'Think tank','USA','Drones and decoys defeated legacy air defence; troops must limit electronic and thermal signatures.','https://www.csis.org/analysis/air-and-missile-war-nagorno-karabakh-lessons-future-strike-and-defense'],
-['Integrating Cyber Into Warfighting: Early Takeaways from Ukraine','Carnegie Endowment (Levite)',2023,'Think tank','USA','Russia prioritises EW over cyber on the battlefield; cyber is auxiliary once fighting starts.','https://carnegieendowment.org/research/2023/04/integrating-cyber-into-warfighting-some-early-takeaways-from-the-ukraine-conflict?lang=en'],
-['Russian Cyber and Information Warfare in Practice','Chatham House (Giles)',2023,'Think tank','UK','Russian cyber fell short of expectations; information confrontation aimed at human effects; Ukrainian resilience was decisive.','https://www.chathamhouse.org/2023/12/russian-cyber-and-information-warfare-practice'],
-['Sound of Silence: The Russian Military Comms Collapse','CEPA',2026,'Think tank','USA / Europe','Cutting Starlink and Telegram blinded Russian drone teams and HQs; argues for redundant links and mission command.','https://cepa.org/article/sound-of-silence-the-russian-military-comms-collapse/'],
-['Ukraine Responds to Russia’s Starlink Use','Jamestown Foundation',2026,'Think tank','USA','Whitelisting of verified terminals and speed limits cut Russian drone control; shows dependence on one provider.','https://jamestown.org/ukraine-responds-to-russias-starlink-use'],
-['The October 7 Attack: An Assessment of the Intelligence Failings','CTC West Point',2024,'Academic','USA','Over-reliance on technology and sensors, and a thin manned presence, left the border blind once systems were hit.','https://ctc.westpoint.edu/the-october-7-attack-an-assessment-of-the-intelligence-failings/'],
-['Operation Sindoor and India’s Cyber Threat Landscape','ORF (Patil)',2025,'Think tank','India','Maps the surge in attacks and disinformation around Op Sindoor and India’s response gaps.','https://www.orfonline.org/expert-speak/operation-sindoor-and-india-s-cyber-threat-landscape'],
-['Digital War: Pakistan’s Cyber Activity Against India','MP-IDSA (Samuel, Sharma)',2025,'Think tank','India','Profiles hacktivist and state-linked activity against India during the 2025 crisis.','https://idsa.in/publisher/issuebrief/digital-war-pakistans-cyber-activity-against-india'],
-['Russia–Ukraine War: Lessons from an EW Perspective','CLAWS (Brig Agarkar)',2025,'Think tank','India','Indian Army perspective on rising dependence on radios and GPS, and EW lessons for the Indian context.','https://claws.co.in/home-4/'],
-['Drones in Modern Warfare 2024–2026','Australian Army Research Centre',2026,'Doctrine','Australia','Drones cause most casualties; fibre-optic drones defeat EW; assume intermittent comms and delegate authority.','https://researchcentre.army.gov.au/library/occasional-papers/drones-modern-warfare-2024-2026'],
-['The Subversive Trilemma: Why Cyber Operations Fall Short of Expectations','Maschmeyer, International Security 46(2)',2021,'Academic','Switzerland','Cyber operations trade off speed, intensity and control, which limits their battlefield usefulness.','https://www.belfercenter.org/publication/subversive-trilemma-why-cyber-operations-fall-short-expectations'],
-['Jamming Attacks and Anti-Jamming Strategies in Wireless Networks: A Survey','Pirayesh & Zeng, IEEE Comms Surveys & Tutorials',2022,'Academic','USA','Reviews spread spectrum, frequency hopping, MIMO, coding and power control and their trade-offs.','https://inss.egr.msu.edu/papers/Hossein22_COMST_jamming_survey.pdf'],
-['Counter-Drone Systems (2nd edition)','Bard College Center for the Study of the Drone',2019,'Academic','USA','Catalogue of hundreds of C-UAS products; detection and defeat methods all have gaps.','https://dronecenter.bard.edu/files/2019/12/CSD-CUAS-2nd-Edition-Web.pdf'],
-['Defending Ukraine: Early Lessons from the Cyber War','Microsoft',2022,'Industry','USA','Cloud dispersal kept Ukraine’s government running; Russian intrusions on 128 organisations in 42 countries, 29% successful.','https://blogs.microsoft.com/on-the-issues/2022/06/22/defending-ukraine-early-lessons-from-the-cyber-war/'],
-['AcidRain: A Modem Wiper Rains Down on Europe','SentinelOne Labs',2022,'Industry','USA','Technical analysis of the wiper linked to the Viasat KA-SAT attack.','https://www.sentinelone.com/labs/acidrain-a-modem-wiper-rains-down-on-europe/'],
-['KA-SAT Network Cyber Attack Overview','Viasat',2022,'Industry','USA','Entry via misconfigured VPN; tens of thousands of modems disabled; ~30,000 replaced.','https://www.viasat.com/perspectives/corporate/2022/ka-sat-network-cyber-attack-overview/'],
-['GNSS Interference Report: Russia 2024/2025','Spire',2025,'Industry','Europe','Satellite RF monitoring of jamming around Kaliningrad and the Baltic Sea.','https://spire.com/blog/space-reconnaissance/gnss-interference-report-russia/'],
-['Infamous Chisel Malware Analysis','ASD / CISA / NCSC (Five Eyes)',2023,'Government','Five Eyes','GRU Android malware for Ukrainian military devices: hidden access, data theft, network scanning.','https://www.cyber.gov.au/advisory/infamous-chisel'],
-['Targeting of Kyivstar','CFR Cyber Operations Tracker',2023,'Think tank','USA','Destructive attack on Ukraine’s largest mobile operator after months inside its network.','https://www.cfr.org/cyber-operations/targeting-of-ukrainian-telecommunications-operator-kyivstar'],
-['SP 800-207 Zero Trust Architecture','NIST',2020,'Government','USA','Civil standard: verify every user and device on every access; no implicit trust inside the network.','https://csrc.nist.gov/pubs/sp/800/207/final'],
-['Inventory of PNT Solutions','NTIA',2025,'Government','USA','Survey of alternatives and complements to GNSS for positioning, navigation and timing.','https://www.ntia.doc.gov/sites/default/files/2025-05/inventory-of-pnt-solutions.pdf'],
-['GNSS interference in Swedish airspace','Swedish Transport Agency (via Moscow Times)',2025,'Government','Sweden','Incidents rose from 55 in 2023 to 733 by Sept 2025; Sweden blames Russia.','https://www.themoscowtimes.com/2025/09/04/sweden-accuses-russia-of-widespread-gps-jamming-over-baltic-sea-a90427']];
-
-const READY=[
-['Redundancy (PACE)',['A PACE plan exists for every link','Each PACE step is independent of the others','The company has rehearsed switching under jamming'],'Issue and rehearse a PACE plan with switch triggers.'],
-['Signature and EMCON',['EMCON levels are defined and used','Antennas are remoted away from the CP','The CP displaces on a planned cycle'],'Set EMCON levels, remote antennas and a CP move plan.'],
-['Phones and personal devices',['A phone line is set and enforced','No posts or photos from the area of operations','Welfare calls are from rotated sites'],'Issue and enforce the phone policy; lead by example.'],
-['COMSEC and devices',['Authentication is used on every net','All devices are encrypted, locked and accounted for','The lost-device drill has been rehearsed'],'Audit devices and rehearse report, wipe, revoke, re-key.'],
-['Navigation without GNSS',['Troops can spot spoofing indicators','Maps and compasses are held to section level','A GNSS-off exercise was done this month'],'Run a GNSS-off navigation and fires exercise.'],
-['Counter-drone',['Drone sentries are on the stand-to roster','Vehicles and positions are netted or covered','Shotgun / small-arms drills have been practised'],'Add drone sentries and passive protection; drill engagements.'],
-['People and information',['Troops were briefed on current phishing lures','There is a trusted channel for news','Kit is received only via authorised channels'],'Brief real lures and set a trusted information routine.'],
-['Mission command',['Intent is known two levels down','Delegated decisions for “comms dark” are briefed','A “comms dark” inject was exercised'],'Brief delegated authority and exercise loss of comms.']];
-
+<script>const TECH = {
+  comms: { name: "Communications", crit: ["Jam resistance", "Low detectability", "Bandwidth", "Range", "Independence from third parties", "Company deployability"], items: [
+    ["Legacy fixed-frequency VHF", [1, 1, 1, 2, 5, 5], "Simple and robust but easy to jam, intercept and locate. Fallback voice only."],
+    ["Frequency-hopping VHF", [3, 3, 2, 2, 5, 5], "The current combat-net workhorse. Hopping makes jamming and interception harder."],
+    ["Wideband SDR / MANET mesh", [3, 3, 4, 3, 5, 3], "Self-healing mesh carrying data and BMS traffic; needs training and power."],
+    ["HF with ALE / NVIS", [2, 2, 1, 5, 5, 4], "Beyond line of sight to battalion and brigade without satellites; low data rate, skywave can be located."],
+    ["GEO satcom", [2, 2, 3, 5, 2, 3], "Wide coverage, but depends on a provider\u2019s ground segment, as Viasat 2022 showed."],
+    ["LEO satcom (Starlink-type)", [4, 3, 5, 5, 1, 4], "High bandwidth and hard to jam, but a commercial provider decides who connects (Feb 2026)."],
+    ["Commercial 4G / 5G", [1, 1, 5, 3, 1, 5], "Convenient and fast, but tracked, interceptable and switched off with the towers. Rear areas only."],
+    ["Field line / fibre", [5, 5, 4, 1, 5, 2], "Cannot be jammed and emits nothing; slow to lay and fixes you in place. Ideal for defence."],
+    ["Runner / liaison officer", [5, 4, 1, 1, 5, 5], "Always works and leaves no electronic trace; slow and risky."]
+  ] },
+  pnt: { name: "Navigation and timing (PNT)", crit: ["Jam resistance", "Spoof resistance", "Accuracy", "Needs no external signal", "Company deployability"], items: [
+    ["Civil single-frequency GNSS", [1, 1, 4, 2, 5], "Cheap and everywhere; the easiest target for jamming and spoofing."],
+    ["Multi-constellation, multi-frequency GNSS", [2, 2, 5, 2, 5], "GPS + NavIC + Galileo + others makes simple attacks harder and spots inconsistencies."],
+    ["Restricted military signals (GPS M-code, NavIC RS)", [3, 4, 5, 2, 3], "Encrypted signals resist spoofing; need authorised receivers and keys."],
+    ["Anti-jam antenna (CRPA) + GNSS", [5, 3, 5, 2, 2], "Steers nulls towards jammers. Heavy and costly: vehicles and key nodes."],
+    ["Inertial navigation (INS / IMU)", [5, 5, 2, 5, 3], "Immune to RF attack but drifts over time; pair with periodic fixes."],
+    ["Terrestrial radio-nav (eLoran-type)", [4, 3, 3, 3, 1], "High-power ground signals are hard to jam; coverage depends on national infrastructure."],
+    ["Map, compass and terrain association", [5, 5, 2, 5, 5], "Cannot be attacked electronically; depends on training. The final PACE step."],
+    ["Vision / terrain-matching navigation (drones)", [5, 4, 3, 5, 2], "Drones navigate by camera against stored maps; increasingly used in Ukraine."]
+  ] },
+  cuas: { name: "Counter-drone", crit: ["Against radio-controlled drones", "Against fibre-optic / autonomous drones", "Low own signature", "Range", "Company deployability"], items: [
+    ["Passive RF detector", [4, 1, 5, 3, 4], "Hears drone control links and warns; deaf to fibre-optic and fully autonomous drones."],
+    ["Small surveillance radar", [4, 4, 2, 4, 2], "Sees all drones in any weather, but it emits and is clutter-sensitive."],
+    ["EO / IR camera", [3, 4, 5, 2, 3], "Confirms and tracks; limited by line of sight and weather."],
+    ["Acoustic sensors", [2, 3, 5, 1, 5], "Cheap early warning at short range; noisy battlefields reduce performance."],
+    ["Portable RF jammer", [4, 1, 1, 2, 4], "Breaks radio links; useless against fibre-optic drones and itself an emitter."],
+    ["Shotgun / small arms drills", [3, 3, 5, 1, 5], "Last-ditch defence that works against every drone type at very short range."],
+    ["Interceptor drones", [4, 4, 3, 4, 3], "Drone-on-drone kills, expanding fast in Ukraine; needs trained pilots."],
+    ["Nets, overhead cover, concealment", [3, 4, 5, 1, 5], "Passive protection that defeats fibre-optic and autonomous drones too."],
+    ["Laser / directed energy", [4, 4, 3, 3, 1], "Emerging; power-hungry and costly. Not company level yet."]
+  ] },
+  sec: { name: "Device and network security", crit: ["Protects a captured device", "Stops phishing", "Stops network intrusion", "Easy to deploy", "Works offline"] }
+};
+TECH.sec.items = [
+  ["National-grade radio encryption", [3, 1, 4, 4, 5], "Protects traffic on the net; keys must be revoked if a set is lost."],
+  ["Mobile device management + remote wipe", [4, 2, 3, 3, 2], "Lets signals lock or wipe a lost tablet; needs connectivity to work."],
+  ["Full-disk encryption + strong PIN", [5, 1, 2, 5, 5], "Makes a captured device much less useful; cheap and immediate."],
+  ["Phishing awareness training", [1, 4, 2, 5, 5], "Trains soldiers to spot lures like APT36\u2019s; needs regular refreshers."],
+  ["Hardware tokens / multi-factor login", [3, 5, 3, 3, 3], "Stolen passwords alone stop working."],
+  ["Zero-trust architecture (NIST SP 800-207)", [4, 4, 5, 1, 2], "Every device and user verified every time; a programme, not a quick fix."],
+  ["Mobile endpoint detection", [3, 3, 4, 2, 2], "Spots malware such as Infamous Chisel; rare on tactical devices today."]
+];
+const CASES = [
+  { y: 2020, c: "Nagorno-Karabakh", t: "Drones and decoys break air defence", v: ["df", "jam"], e: "Decoy An-2s baited radars to switch on; TB2s and loitering munitions destroyed them. EW helped only for days.", l: "Switching on reveals you: manage signature and use decoys.", s: "CSIS" },
+  { y: 2022, c: "Ukraine", t: "Viasat KA-SAT wiped at H-hour", v: ["sat"], e: "Misconfigured VPN let attackers wipe tens of thousands of modems an hour before the invasion.", l: "Expect the first blow on C2; keep PACE steps independent of one provider.", s: "Viasat; SentinelOne" },
+  { y: 2022, c: "Ukraine", t: "Spectrum continually disrupted", v: ["jam", "df"], e: "RUSI found about 90% of drones were lost in the first months, largely to EW.", l: "Plan for drone and link losses at scale.", s: "RUSI" },
+  { y: 2023, c: "Ukraine", t: "Makiivka: phones and concentration", v: ["df"], e: "At least 89 Russian soldiers killed; Russia blamed massed phone use.", l: "Phone discipline and dispersion save lives.", s: "AP/PBS" },
+  { y: 2023, c: "Ukraine", t: "Infamous Chisel targets military tablets", v: ["dev"], e: "GRU malware for captured Ukrainian Android devices stole data and scanned networks.", l: "Treat a lost device as a cyber incident.", s: "ASD/CISA" },
+  { y: 2023, c: "Israel", t: "7 October: sensors and comms hit first", v: ["jam", "info"], e: "Drones dropped munitions on towers, cameras and comms; bases overrun.", l: "Keep manned observation and fallback reporting.", s: "CTC West Point" },
+  { y: 2023, c: "Ukraine", t: "Kyivstar mobile network crippled", v: ["sat"], e: "About 24 million subscribers lost service after months of hidden access.", l: "Never rely on civilian telecoms for C2.", s: "CFR" },
+  { y: 2024, c: "Lebanon", t: "Pagers and radios turned into weapons", v: ["supply"], e: "Thousands of devices exploded on 17\u201318 Sep; Hezbollah\u2019s network abandoned.", l: "Supply-chain security is C2 security.", s: "PBS; Axios" },
+  { y: 2025, c: "India\u2013Pakistan", t: "Op Sindoor cyber and disinformation", v: ["phish", "info", "gnss"], e: "1.5 million attacks reported, ~150 successful; APT36 phishing; deepfakes.", l: "Train lure reporting and trusted information channels.", s: "RUSI; ORF; IDSA" },
+  { y: 2025, c: "Baltic", t: "Regional GNSS interference surge", v: ["gnss"], e: "Swedish airspace reports up from 55 (2023) to 733 (2025).", l: "Never trust a single position source.", s: "Swedish Transport Agency" },
+  { y: 2026, c: "Ukraine", t: "Russian Starlink and Telegram cut", v: ["sat", "jam"], e: "Unverified terminals disabled; Russian drone teams and HQs lost contact along much of the front.", l: "Fit multiple links; drill mission command.", s: "CEPA; Jamestown" }
+];
+const LIB = [
+  ["Joint Doctrine for Cyberspace Operations", "HQ Integrated Defence Staff (India)", 2024, "Doctrine", "India", "India\u2019s first joint keystone doctrine for planning and conducting cyberspace operations, and for awareness at all levels.", "https://theprint.in/defence/in-a-first-armed-forces-release-joint-doctrine-meant-to-guide-commanders-in-cyberspace-ops/2136923"],
+  ["AJP-3.20 Allied Joint Doctrine for Cyberspace Operations", "NATO", 2020, "Doctrine", "NATO / Europe", "Treats cyberspace as an operational domain and sets how cyber effects integrate into joint operations.", "https://www.gov.uk/government/publications/allied-joint-doctrine-for-cyberspace-operations-ajp-320"],
+  ["FM 3-12 Cyberspace Operations and Electromagnetic Warfare", "US Army", 2021, "Doctrine", "USA", "Integrates cyber and EW into operations at every echelon, including brigade and below.", "https://irp.fas.org/doddir/army/fm3-12.pdf"],
+  ["Preliminary Lessons in Conventional Warfighting (Feb\u2013Jul 2022)", "RUSI (Watling, Reynolds)", 2022, "Think tank", "UK", "About 90% of drones lost; spectrum \u201Ccontinually disrupted\u201D; disperse C2; civilian buildings don\u2019t make HQs survivable.", "https://rusi.org/explore-our-research/publications/special-resources/preliminary-lessons-conventional-warfighting-russias-invasion-ukraine-february-july-2022"],
+  ["Preliminary Lessons from Ukraine\u2019s Offensive Operations, 2022\u201323", "RUSI", 2023, "Think tank", "UK", "How EW, drones and mines shaped Ukraine\u2019s 2023 offensive and constrained massed manoeuvre.", "https://rusi.org/explore-our-research/publications/special-resources/preliminary-lessons-ukraines-offensive-operations-2022-23"],
+  ["Operation Sindoor and India\u2013Pakistan\u2019s Escalated Rivalry in Cyberspace", "RUSI (Patil)", 2025, "Think tank", "UK / India", "Cyber ran alongside kinetic action but did not change the military balance; disinformation was the bigger effect.", "https://www.rusi.org/explore-our-research/publications/commentary/operation-sindoor-and-india-pakistans-escalated-rivalry-cyberspace"],
+  ["Systems Confrontation and System Destruction Warfare", "RAND (Engstrom)", 2018, "Think tank", "USA / China", "The PLA\u2019s theory of victory is to paralyse the adversary\u2019s operational system, with C2 and information systems as key targets.", "https://www.rand.org/pubs/research_reports/RR1708.html"],
+  ["Future C2 and Counter-C2 Systems", "RAND Europe (van Soest et al.)", 2026, "Think tank", "UK / Europe", "Counter-C2 tools favour disruption and are hard to attribute; redundancy limits their effects; commercial infrastructure adds risk.", "https://www.rand.org/pubs/research_reports/RRA4734-3.html"],
+  ["The Air and Missile War in Nagorno-Karabakh", "CSIS", 2021, "Think tank", "USA", "Drones and decoys defeated legacy air defence; troops must limit electronic and thermal signatures.", "https://www.csis.org/analysis/air-and-missile-war-nagorno-karabakh-lessons-future-strike-and-defense"],
+  ["Integrating Cyber Into Warfighting: Early Takeaways from Ukraine", "Carnegie Endowment (Levite)", 2023, "Think tank", "USA", "Russia prioritises EW over cyber on the battlefield; cyber is auxiliary once fighting starts.", "https://carnegieendowment.org/research/2023/04/integrating-cyber-into-warfighting-some-early-takeaways-from-the-ukraine-conflict?lang=en"],
+  ["Russian Cyber and Information Warfare in Practice", "Chatham House (Giles)", 2023, "Think tank", "UK", "Russian cyber fell short of expectations; information confrontation aimed at human effects; Ukrainian resilience was decisive.", "https://www.chathamhouse.org/2023/12/russian-cyber-and-information-warfare-practice"],
+  ["Sound of Silence: The Russian Military Comms Collapse", "CEPA", 2026, "Think tank", "USA / Europe", "Cutting Starlink and Telegram blinded Russian drone teams and HQs; argues for redundant links and mission command.", "https://cepa.org/article/sound-of-silence-the-russian-military-comms-collapse/"],
+  ["Ukraine Responds to Russia\u2019s Starlink Use", "Jamestown Foundation", 2026, "Think tank", "USA", "Whitelisting of verified terminals and speed limits cut Russian drone control; shows dependence on one provider.", "https://jamestown.org/ukraine-responds-to-russias-starlink-use"],
+  ["The October 7 Attack: An Assessment of the Intelligence Failings", "CTC West Point", 2024, "Academic", "USA", "Over-reliance on technology and sensors, and a thin manned presence, left the border blind once systems were hit.", "https://ctc.westpoint.edu/the-october-7-attack-an-assessment-of-the-intelligence-failings/"],
+  ["Operation Sindoor and India\u2019s Cyber Threat Landscape", "ORF (Patil)", 2025, "Think tank", "India", "Maps the surge in attacks and disinformation around Op Sindoor and India\u2019s response gaps.", "https://www.orfonline.org/expert-speak/operation-sindoor-and-india-s-cyber-threat-landscape"],
+  ["Digital War: Pakistan\u2019s Cyber Activity Against India", "MP-IDSA (Samuel, Sharma)", 2025, "Think tank", "India", "Profiles hacktivist and state-linked activity against India during the 2025 crisis.", "https://idsa.in/publisher/issuebrief/digital-war-pakistans-cyber-activity-against-india"],
+  ["Russia\u2013Ukraine War: Lessons from an EW Perspective", "CLAWS (Brig Agarkar)", 2025, "Think tank", "India", "Indian Army perspective on rising dependence on radios and GPS, and EW lessons for the Indian context.", "https://claws.co.in/home-4/"],
+  ["Drones in Modern Warfare 2024\u20132026", "Australian Army Research Centre", 2026, "Doctrine", "Australia", "Drones cause most casualties; fibre-optic drones defeat EW; assume intermittent comms and delegate authority.", "https://researchcentre.army.gov.au/library/occasional-papers/drones-modern-warfare-2024-2026"],
+  ["The Subversive Trilemma: Why Cyber Operations Fall Short of Expectations", "Maschmeyer, International Security 46(2)", 2021, "Academic", "Switzerland", "Cyber operations trade off speed, intensity and control, which limits their battlefield usefulness.", "https://www.belfercenter.org/publication/subversive-trilemma-why-cyber-operations-fall-short-expectations"],
+  ["Jamming Attacks and Anti-Jamming Strategies in Wireless Networks: A Survey", "Pirayesh & Zeng, IEEE Comms Surveys & Tutorials", 2022, "Academic", "USA", "Reviews spread spectrum, frequency hopping, MIMO, coding and power control and their trade-offs.", "https://inss.egr.msu.edu/papers/Hossein22_COMST_jamming_survey.pdf"],
+  ["Counter-Drone Systems (2nd edition)", "Bard College Center for the Study of the Drone", 2019, "Academic", "USA", "Catalogue of hundreds of C-UAS products; detection and defeat methods all have gaps.", "https://dronecenter.bard.edu/files/2019/12/CSD-CUAS-2nd-Edition-Web.pdf"],
+  ["Defending Ukraine: Early Lessons from the Cyber War", "Microsoft", 2022, "Industry", "USA", "Cloud dispersal kept Ukraine\u2019s government running; Russian intrusions on 128 organisations in 42 countries, 29% successful.", "https://blogs.microsoft.com/on-the-issues/2022/06/22/defending-ukraine-early-lessons-from-the-cyber-war/"],
+  ["AcidRain: A Modem Wiper Rains Down on Europe", "SentinelOne Labs", 2022, "Industry", "USA", "Technical analysis of the wiper linked to the Viasat KA-SAT attack.", "https://www.sentinelone.com/labs/acidrain-a-modem-wiper-rains-down-on-europe/"],
+  ["KA-SAT Network Cyber Attack Overview", "Viasat", 2022, "Industry", "USA", "Entry via misconfigured VPN; tens of thousands of modems disabled; ~30,000 replaced.", "https://www.viasat.com/perspectives/corporate/2022/ka-sat-network-cyber-attack-overview/"],
+  ["GNSS Interference Report: Russia 2024/2025", "Spire", 2025, "Industry", "Europe", "Satellite RF monitoring of jamming around Kaliningrad and the Baltic Sea.", "https://spire.com/blog/space-reconnaissance/gnss-interference-report-russia/"],
+  ["Infamous Chisel Malware Analysis", "ASD / CISA / NCSC (Five Eyes)", 2023, "Government", "Five Eyes", "GRU Android malware for Ukrainian military devices: hidden access, data theft, network scanning.", "https://www.cyber.gov.au/advisory/infamous-chisel"],
+  ["Targeting of Kyivstar", "CFR Cyber Operations Tracker", 2023, "Think tank", "USA", "Destructive attack on Ukraine\u2019s largest mobile operator after months inside its network.", "https://www.cfr.org/cyber-operations/targeting-of-ukrainian-telecommunications-operator-kyivstar"],
+  ["SP 800-207 Zero Trust Architecture", "NIST", 2020, "Government", "USA", "Civil standard: verify every user and device on every access; no implicit trust inside the network.", "https://csrc.nist.gov/pubs/sp/800/207/final"],
+  ["Inventory of PNT Solutions", "NTIA", 2025, "Government", "USA", "Survey of alternatives and complements to GNSS for positioning, navigation and timing.", "https://www.ntia.doc.gov/sites/default/files/2025-05/inventory-of-pnt-solutions.pdf"],
+  ["GNSS interference in Swedish airspace", "Swedish Transport Agency (via Moscow Times)", 2025, "Government", "Sweden", "Incidents rose from 55 in 2023 to 733 by Sept 2025; Sweden blames Russia.", "https://www.themoscowtimes.com/2025/09/04/sweden-accuses-russia-of-widespread-gps-jamming-over-baltic-sea-a90427"]
+];
+const READY = [
+  ["Redundancy (PACE)", ["A PACE plan exists for every link", "Each PACE step is independent of the others", "The company has rehearsed switching under jamming"], "Issue and rehearse a PACE plan with switch triggers."],
+  ["Signature and EMCON", ["EMCON levels are defined and used", "Antennas are remoted away from the CP", "The CP displaces on a planned cycle"], "Set EMCON levels, remote antennas and a CP move plan."],
+  ["Phones and personal devices", ["A phone line is set and enforced", "No posts or photos from the area of operations", "Welfare calls are from rotated sites"], "Issue and enforce the phone policy; lead by example."],
+  ["COMSEC and devices", ["Authentication is used on every net", "All devices are encrypted, locked and accounted for", "The lost-device drill has been rehearsed"], "Audit devices and rehearse report, wipe, revoke, re-key."],
+  ["Navigation without GNSS", ["Troops can spot spoofing indicators", "Maps and compasses are held to section level", "A GNSS-off exercise was done this month"], "Run a GNSS-off navigation and fires exercise."],
+  ["Counter-drone", ["Drone sentries are on the stand-to roster", "Vehicles and positions are netted or covered", "Shotgun / small-arms drills have been practised"], "Add drone sentries and passive protection; drill engagements."],
+  ["People and information", ["Troops were briefed on current phishing lures", "There is a trusted channel for news", "Kit is received only via authorised channels"], "Brief real lures and set a trusted information routine."],
+  ["Mission command", ["Intent is known two levels down", "Delegated decisions for \u201Ccomms dark\u201D are briefed", "A \u201Ccomms dark\u201D inject was exercised"], "Brief delegated authority and exercise loss of comms."]
+];
 {
-const $=id=>document.getElementById(id);
-const probe=document.createElement('i');probe.style.display='none';document.body.append(probe);
-const css=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color;};
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-/* ---------- simulator ---------- */
-const NODES={cp:[450,320,'Company CP'],bn:[450,505,'Battalion HQ'],pl1:[190,195,'1 Platoon'],pl2:[450,175,'2 Platoon'],pl3:[710,200,'3 Platoon'],drone:[720,345,'Drone team'],sat:[230,360,'Satcom terminal'],gnss:[790,490,'GNSS (sky)'],phone:[310,255,'Phones cluster']};
-const EW=[[170,52],[720,48]];
-const LINKS=[['bn',.25],['pl1',.1],['pl2',.1],['pl3',.1],['drone',.12],['sat',.08],['gnss',.1],['phone',.1]];
-const DEFS=[['pace','PACE plan','Alternate, contingency and emergency means for every link'],['emcon','Emission control','Short, low-power transmissions, remote antennas'],['comsec','COMSEC and frequency hopping','Encryption, hopping, authentication'],['phones','Phone discipline','Phones off or collected forward of the line'],['gnssx','GNSS cross-check','Map, compass, alternate constellations'],['hyg','Device hygiene and awareness','Managed devices, lost-device drill, phishing training'],['cuas','Counter-UAS and dispersion','Sentries, nets, detectors, dispersed CP'],['supply','Supply-chain checks','Authorised sources, inspect deliveries'],['info','Trusted info channel','Commander briefs troops, verify claims'],['mc','Mission command','Intent and delegated authority when cut off']];
-const T={
-jam:{n:'Radio and drone jamming',links:{pl1:.9,pl2:.9,pl3:.9,drone:.95},det:0,m:{pace:.55,comsec:.3},how:'A jammer swamps the receiver with noise on the frequencies the company uses, so voice, data and drone video can’t get through.',see:'Net goes to noise or silence, drone feed freezes, BMS stops updating.',do:'Report it as contact, switch per PACE (alternate frequency, relay, line, runner), raise readiness: jamming often precedes an assault.',ex:'Ukraine 2022–26: constant drone/jammer contest; RUSI found ~90% of drones lost in 2022.'},
-df:{n:'Direction finding on CP',links:{},det:.5,m:{emcon:.6,phones:.25,cuas:.15},how:'Enemy receivers intercept transmissions and take bearings from several points to fix the transmitter, then cue drones or artillery.',see:'Enemy drone overhead soon after long transmissions; fire on recently used sites.',do:'Tighten EMCON, use remote antennas, displace the CP, keep transmissions short.',ex:'Nagorno-Karabakh 2020: decoys baited Armenian radars to switch on; emitters were then struck.'},
-gnss:{n:'GNSS spoofing',links:{gnss:.95,drone:.5},det:0,m:{gnssx:.7},how:'Counterfeit satellite signals make receivers show a confident but false position and time.',see:'Positions jump, speed shown while stationary, clock errors, drones drift off course.',do:'Report spoofing, cross-check with map, compass and terrain, recover drones manually, use surveyed points for fires.',ex:'Baltic: GNSS interference reports in Swedish airspace rose from 55 (2023) to 733 (2025). GPS spoofing reported around Op Sindoor.'},
-sat:{n:'Satcom / network cyber attack',links:{sat:1,bn:.7},det:0,m:{pace:.6},how:'Attackers break into a provider’s management network and disable terminals or services across a whole region.',see:'Satcom and data links to battalion drop with no local cause.',do:'Move to HF, then runner or liaison officer per PACE; act on intent until restored.',ex:'Viasat KA-SAT, 24 Feb 2022: tens of thousands of modems wiped an hour before the invasion.'},
-dev:{n:'Captured or compromised tablet',links:{pl2:.5},det:.3,m:{hyg:.7,comsec:.2},how:'Malware on a lost or captured device steals files, keys and locations, and scans the network for more targets.',see:'A device missing after contact; odd battery drain, heat or pop-ups.',do:'Lost-device drill: report, remote-wipe, revoke accounts and keys, re-key the net.',ex:'Infamous Chisel (2023): GRU malware aimed at Ukrainian military Android tablets, reportedly via captured devices.'},
-phish:{n:'Phishing of personnel',links:{phone:.7},det:.15,m:{hyg:.6,phones:.2},how:'A convincing “official” message leads to a fake login page or a file that steals credentials and opens remote access.',see:'Urgent PDFs, fake government login pages, files named like documents ending in .exe.',do:'Don’t click; report to the NCO; signals block and warn; brief the lure to the company.',ex:'APT36 / Transparent Tribe used Pahalgam-themed lures against Indian defence personnel in 2025.'},
-supply:{n:'Tampered equipment',links:{drone:.9},det:.1,m:{supply:.8},how:'Equipment is altered before it reaches the unit, to spy, fail on command or cause harm.',see:'Kit from an unusual source, odd weight or behaviour, unexpected firmware.',do:'Accept only authorised supply, inspect deliveries, quarantine and report anything odd.',ex:'Lebanon, Sep 2024: thousands of pagers and walkie-talkies exploded after supply-chain tampering.'},
-info:{n:'Information operation',links:{phone:.5},det:0,morale:.15,m:{info:.7,mc:.3},how:'False claims, deepfakes and rumours flood social media to cause fear and doubt in official channels.',see:'Viral messages that HQ is destroyed, families calling troops, rumours driving decisions.',do:'Verify through trusted channels, the commander briefs troops directly, report the narrative up.',ex:'Op Sindoor 2025: false “70% power grid down” claim and a deepfake of the External Affairs Minister.'}};
-const SCEN=[[2,'phish'],[6,'df'],[10,'jam'],[16,'gnss'],[22,'sat'],[28,'info'],[34,'dev'],[40,'supply']];
-const DUR=12,fmt=t=>'H+'+String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
-let S;const init=()=>{const d=S?S.def:{};S={t:0,act:{},def:d,hiDet:0,drone:0,move:0,run:false,paused:false,spd:S?S.spd:1,last:{},hist:[]};};init();
-$('defs').innerHTML=DEFS.map(([k,n,d])=>`<label><input type="checkbox" id="d-${k}" data-k="${k}"><span>${n}<small>${d}</small></span></label>`).join('');
-$('threats').innerHTML=Object.entries(T).map(([k,v])=>`<button data-k="${k}">${v.n}</button>`).join('');
-function log(c,msg){const li=document.createElement('li');li.innerHTML=`<span class="t">${fmt(S.t)}</span><span><span class="pill ${c}">${c==='r'?'Threat':c==='a'?'Warning':'Info'}</span> </span>`;li.lastChild.append(msg);const L=$('log');L.prepend(li);while(L.children.length>80)L.lastChild.remove();S.alerts=(S.alerts||0)+(c==='r'?1:0);$('acount').textContent=S.alerts+' threat alerts';}
-function explainInto(k,tEl,bEl){const v=T[k];tEl.textContent=v.n;bEl.innerHTML='';[['How it works',v.how],['What the company sees',v.see],['Company response',v.do],['Real-world example',v.ex]].forEach(([a,b])=>{const dt=document.createElement('dt');dt.textContent=a;const dd=document.createElement('dd');dd.textContent=b;bEl.append(dt,dd);});}
-const mit=(k,def=S.def)=>{let f=1;for(const[d,m] of Object.entries(T[k].m))if(def[d])f*=1-m;return f;};
-function inject(k){S.act[k]=DUR;explainInto(k,$('eT'),$('eB'));log('r',`${T[k].n} begins.`+(mit(k)<.5?' Defences are blunting it.':''));}
-function calc(){const sev={};LINKS.forEach(([l])=>sev[l]=0);let det=S.def.phones?8:26;if(!S.def.emcon)det+=14;let mor=0;
- for(const k in S.act){const f=mit(k),v=T[k];for(const l in v.links)sev[l]=Math.max(sev[l],v.links[l]*f);det+=v.det*f*100;mor+=(v.morale||0)*f;}
- if(S.move>0)for(const l in sev)sev[l]=Math.max(sev[l],.45);
- const st={};let h=0,up=0;LINKS.forEach(([l,w])=>{const s=sev[l];let x='up';if(s>=.6)x=S.def.pace&&l!=='gnss'?'alt':'down';else if(s>=.3)x='deg';if(l==='gnss'&&x==='down'&&S.def.gnssx)x='alt';st[l]=x;h+=w*(x==='up'?1:x==='down'?0:.55);if(x==='up')up++;});
- h-=mor;if(S.def.mc)h=h+(1-h)*.35;h=Math.max(0,Math.min(1,h));det=Math.max(0,Math.min(100,det));return{st,h,det,up,sev};}
-function drawMap(st,sev,det){const ok=css('--ok'),dg=css('--deg'),dn=css('--down'),ink=css('--ink'),pan=css('--pan2'),bg=css('--bg'),acc=css('--acc'),soft=css('--soft'),ln=css('--line');const lab={up:'Up',alt:'Alternate',deg:'Degraded',down:'Down'};const A=S.act;let g='';
- g+=`<rect width="900" height="560" fill="#071725"/><rect width="900" height="112" fill="${dn}" fill-opacity=".07"/>`;
- for(let x=0;x<=900;x+=75)g+=`<line x1="${x}" y1="0" x2="${x}" y2="560" stroke="${ln}" stroke-width="1"/><text x="${x+4}" y="552" font-size="11" fill="${soft}">${32+x/75}</text>`;
- for(let y=75;y<=560;y+=75)g+=`<line x1="0" y1="${y}" x2="900" y2="${y}" stroke="${ln}" stroke-width="1"/><text x="4" y="${y+14}" font-size="11" fill="${soft}">${71-y/75}</text>`;
- ['M0 300 C150 250 260 330 420 280 S700 230 900 290','M0 330 C160 280 270 360 430 310 S700 265 900 320','M60 560 C120 470 260 450 330 400 S420 380 470 420','M560 0 C600 60 680 90 760 80 S880 40 900 60'].forEach(d=>g+=`<path d="${d}" fill="none" stroke="#173A57" stroke-width="1.5"/>`);
- g+=`<path d="M0 430 C120 410 180 470 300 455 S520 400 600 440 S780 520 900 500" fill="none" stroke="#12476E" stroke-width="7" stroke-linecap="round"/><text x="560" y="425" font-size="11" fill="${soft}" font-style="italic">river</text>`;
- g+=`<line x1="0" y1="112" x2="900" y2="112" stroke="${dn}" stroke-width="2" stroke-dasharray="10 6"/><text x="896" y="104" text-anchor="end" font-size="12" font-weight="700" fill="${dn}">Forward line · enemy beyond</text>`;
- EW.forEach(([x,y],i)=>{g+=`<path d="M${x} ${y-12} L${x+12} ${y+9} L${x-12} ${y+9} Z" fill="${dn}"/><text x="${x+16}" y="${y+4}" font-size="11" fill="${dn}">Enemy EW ${i+1} (sim)</text>`;
-  if(A.jam){const f=mit('jam');g+=`<circle cx="${x}" cy="${y}" r="${120+200*f}" fill="${dn}" fill-opacity="${.05+.1*f}" stroke="${dn}" stroke-opacity=".5" stroke-dasharray="4 6"/><circle class="ringa" cx="${x}" cy="${y}" r="20" fill="none" stroke="${dn}" style="animation:ring 1.6s linear infinite"/>`;}});
- if(A.df){const[cx,cy]=NODES.cp,f=mit('df');EW.forEach(([x,y])=>g+=`<line x1="${x}" y1="${y}" x2="${cx+(x<450?-1:1)*30*(1-f)}" y2="${cy}" stroke="${dn}" stroke-width="1.5" stroke-dasharray="6 5" class="pulse"/>`);g+=`<ellipse cx="${cx}" cy="${cy}" rx="${40+120*(1-f)}" ry="${26+70*(1-f)}" fill="${dn}" fill-opacity=".08" stroke="${dn}" stroke-dasharray="3 4"/><text x="${cx+170}" y="${cy+50}" text-anchor="middle" font-size="12" font-weight="700" fill="${dn}">${f<.5?'DF fix wide: EMCON working':'DF fix on CP'}</text>`;}
- LINKS.forEach(([l])=>{if(l==='gnss')return;const[a,b]=NODES.cp,[c,d]=NODES[l],x=st[l],col=x==='up'?ok:x==='down'?dn:dg,dash=x==='up'?'':x==='down'?'2 7':'10 7',hot=Object.keys(A).some(k=>T[k].links[l]);
-  g+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${col}" stroke-opacity=".22" stroke-width="10"/><line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${col}" stroke-width="2.5" stroke-dasharray="${dash}" stroke-linecap="round" class="${hot?'pulse':''}"/>`;const mx=a+(c-a)*.55,my=b+(d-b)*.55;
-  g+=`<rect x="${mx-40}" y="${my-10}" width="80" height="20" rx="10" fill="${bg}" stroke="${col}"/><text x="${mx}" y="${my+4}" text-anchor="middle" font-size="11" font-weight="700" fill="${col}">${lab[x]}</text>`;});
- {const[x,y]=NODES.gnss,c=st.gnss==='up'?ok:st.gnss==='down'?dn:dg;g+=`<g transform="translate(${x},${y})"><rect x="-10" y="-6" width="20" height="12" fill="${c}"/><rect x="-34" y="-4" width="20" height="8" fill="none" stroke="${c}"/><rect x="14" y="-4" width="20" height="8" fill="none" stroke="${c}"/><text x="0" y="26" text-anchor="middle" font-size="12" fill="${ink}">GNSS: ${lab[st.gnss]}</text></g>`;}
- if(A.gnss){const[x,y]=NODES.cp,f=mit('gnss');if(f>.3)g+=`<rect x="${x+70}" y="${y-95}" width="150" height="40" rx="6" fill="none" stroke="${dg}" stroke-dasharray="5 4"/><text x="${x+145}" y="${y-70}" text-anchor="middle" font-size="12" fill="${dg}">Spoofed CP position</text><line x1="${x+40}" y1="${y-20}" x2="${x+80}" y2="${y-55}" stroke="${dg}" stroke-dasharray="3 3"/>`;}
- const em=S.def.emcon?3:8;for(let i=0;i<em;i++){const[x,y]=NODES.cp,ang=i*2.4+S.t*.3;g+=`<circle cx="${x+Math.cos(ang)*(90+i*5)}" cy="${y+Math.sin(ang)*(42+i*3)}" r="3" fill="${acc}" opacity=".85"/>`;}
- if(!S.def.phones){const[x,y]=NODES.phone;for(let i=0;i<9;i++)g+=`<circle cx="${x-60+((i*37)%120)}" cy="${y-28+((i*23)%20)}" r="3.5" fill="${dg}" class="pulse"/>`;}
- const ring=(k,n,txt)=>{if(A[k]&&mit(k)>.3){const[x,y]=NODES[n];g+=`<circle cx="${x}" cy="${y}" r="44" fill="none" stroke="${dn}" stroke-width="2" class="pulse"/><text x="${x}" y="${y+58}" text-anchor="middle" font-size="12" font-weight="700" fill="${dn}">${txt}</text>`;}};
- ring('sat','sat','Provider network attacked');ring('dev','pl2','Device compromised');ring('supply','drone','Tampered kit');ring('phish','phone','Phishing lures');ring('info','phone','Rumours spreading');
- for(const[k,[x,y,n]] of Object.entries(NODES)){if(k==='gnss')continue;const cp=k==='cp',w=cp?150:k==='phone'?130:128;const e=k==='cp'?det:Math.round((sev[k]||0)*100);const bc=e>=60?dn:e>=30?dg:acc;
-  g+=`<rect x="${x-w/2}" y="${y-17}" width="${w}" height="34" rx="6" fill="${cp?acc:pan}" stroke="${bc}" stroke-width="${cp?0:1.5}"/><text x="${x}" y="${y+5}" text-anchor="middle" font-family="Space Grotesk,Arial" font-weight="700" font-size="${cp?15:13}" fill="${cp?'#04121C':ink}">${n}</text>`;}
- if(S.drone>0){const[x,y]=NODES.cp;g+=`<g transform="translate(${x+110},${y-70})"><circle r="14" fill="${dn}" class="pulse"/><path d="M-20 -9 L20 9 M-20 9 L20 -9" stroke="${dn}" stroke-width="3"/><text x="24" y="-12" font-size="12" font-weight="700" fill="${dn}">Enemy drone over CP</text></g>`;}
- if(S.move>0){const[x,y]=NODES.cp;g+=`<text x="${x}" y="${y+36}" text-anchor="middle" font-size="12" font-weight="700" fill="${dg}">CP displacing (${S.move} min)</text>`;}
- $('map').innerHTML=g;}
-function drawRisk(st,sev,det){const lab={up:['Up','g'],alt:['Alternate','a'],deg:['Degraded','a'],down:['Down','r']};
- const rows=[['cp','Company CP',Math.round(det),det>=65?['Located','r']:det>=40?['Exposed','a']:['Hidden','g'],Object.keys(S.act).filter(k=>T[k].det).map(k=>T[k].n)[0]||'Own emissions']].concat(LINKS.map(([l])=>{const top=Object.keys(S.act).filter(k=>T[k].links[l]).sort((a,b)=>T[b].links[l]*mit(b)-T[a].links[l]*mit(a))[0];return[l,NODES[l][2],Math.round((sev[l]||0)*100),lab[st[l]],top?T[top].n:'–'];})).sort((a,b)=>b[2]-a[2]);
- $('risk').innerHTML='<thead><tr><th>Node</th><th>Status</th><th>Exposure</th><th>Main threat</th></tr></thead><tbody>'+rows.map(([k,n,e,[sl,sc],t])=>`<tr><td><b>${n}</b></td><td><span class="pill ${sc}">${sl}</span></td><td><div style="display:flex;gap:6px;align-items:center"><div class="bar"><i style="width:${e}%;background:var(${e>=60?'--down':e>=30?'--deg':'--ok'})"></i></div><b>${e}</b></div></td><td>${t}</td></tr>`).join('')+'</tbody>';}
-function prep(cv){const W=cv.clientWidth,H=cv.clientHeight,r=devicePixelRatio||1;cv.width=W*r;cv.height=H*r;const cx=cv.getContext('2d');cx.scale(r,r);return[cx,W,H];}
-function drawSpec(){const cv=$('spec');if(!cv.clientWidth)return;const[cx,W,H]=prep(cv),dn=css('--down'),ok=css('--ok'),soft=css('--soft'),jam=S.act.jam?mit('jam'):0;
- cx.strokeStyle=soft;cx.beginPath();cx.moveTo(0,H-18);cx.lineTo(W,H-18);cx.stroke();cx.beginPath();for(let x=0;x<W;x+=3){let y=H-24-Math.random()*8;if(jam&&x>W*.25&&x<W*.8)y-=jam*(H*.55)+Math.random()*10;x?cx.lineTo(x,y):cx.moveTo(x,y);}cx.strokeStyle=jam?dn:soft;cx.lineWidth=1.5;cx.stroke();
- cx.fillStyle=ok;const n=S.def.emcon?2:6;for(let i=0;i<n;i++)if(Math.random()<(S.def.emcon?.35:.8))cx.fillRect(W*(.12+.13*i),H*.2+Math.random()*20,6,H*.6);
- if(!S.def.phones){cx.fillStyle=css('--deg');for(let i=0;i<5;i++)cx.fillRect(W*.86+i*7,H*.35+Math.random()*20,4,H*.4);}
- cx.fillStyle=soft;cx.font='12px Public Sans, Arial';cx.fillText('VHF',4,H-4);cx.fillText(W>400?'drone links':'drone',W*.45,H-4);cx.fillText('mobile',W-46,H-4);
- $('specnote').textContent=jam?'Raised noise floor across the band: jamming. Own signals are drowned out.':!S.def.phones?'Amber spikes on the right are personal phones: an easy signature to locate.':S.def.emcon?'Few, short transmissions: EMCON makes the CP harder to find.':'Green spikes are your own transmissions: each one is a signature the enemy can locate.';}
-function spark(id,key,col,max=100){const cv=$(id);if(!cv.clientWidth)return;const[cx,W,H]=prep(cv),h=S.hist.slice(-40);if(h.length<2){cx.strokeStyle=css('--line');cx.beginPath();cx.moveTo(0,H/2);cx.lineTo(W,H/2);cx.stroke();return;}cx.strokeStyle=css(col);cx.lineWidth=1.8;cx.beginPath();h.forEach((p,i)=>{const x=i/(h.length-1)*W,y=H-2-(Math.min(p[key],max)/max)*(H-4);i?cx.lineTo(x,y):cx.moveTo(x,y);});cx.stroke();}
-let readyTot=null;
-function render(){const{st,h,det,up,sev}=calc();const sim=$('v-sim').classList.contains('on');if(sim){drawMap(st,sev,det);drawSpec();drawRisk(st,sev,det);}
- const H=Math.round(h*100),D=Math.round(det);$('kH').textContent=H+'%';$('kD').textContent=D+'%';$('kL').textContent=up+'/8';
- const hs=H>=75?['Effective','--ok']:H>=45?['Degraded','--deg']:['Critical','--down'];$('kHs').textContent=hs[0];$('kHs').style.color=css(hs[1]);
- const ds=D<40?['Low','--ok']:D<65?['Elevated','--deg']:['High: CP likely located','--down'];$('kDs').textContent=ds[0];$('kDs').style.color=css(ds[1]);
- const alt=Object.values(st).filter(x=>x==='alt').length;$('kLs').textContent=alt?alt+' on alternate':up===8?'All primaries':'Some links lost';$('kLs').style.color=css(up===8?'--ok':up>=5?'--deg':'--down');
- const a=Object.keys(S.act);$('kT').textContent=a.length;$('kTs').textContent=a.length?a.map(k=>T[k].n.split(' ')[0]).join(', '):'None';$('kTs').style.color=css(a.length?'--down':'--ok');
- $('kS').textContent=S.strikes||0;$('kSs').textContent=S.strikes?(S.move>0?'CP displacing':'CP re-established'):'No strikes';$('kSs').style.color=css(S.strikes?'--down':'--ok');
- if(readyTot!=null){$('kR').textContent=readyTot+'%';$('kRs').textContent=readyTot>=75?'Ready':readyTot>=45?'Partly ready':'Not ready';$('kRs').style.color=css(readyTot>=75?'--ok':readyTot>=45?'--deg':'--down');}else{$('kR').textContent='–';$('kRs').textContent='Not assessed';$('kRs').style.color='';}
- spark('sp-h','h','--ok');spark('sp-d','d','--down');spark('sp-l','l','--acc',8);spark('sp-t','t','--down',8);spark('sp-s','s','--down',Math.max(3,S.strikes||0));
- {const cv=$('sp-r');if(cv.clientWidth){const[cx,W,H]=prep(cv);cx.fillStyle=css('--line');cx.fillRect(0,H/2-3,W,6);if(readyTot!=null){cx.fillStyle=css('--acc');cx.fillRect(0,H/2-3,W*readyTot/100,6);}}}
- document.querySelectorAll('#threats button').forEach(b=>b.classList.toggle('on',!!S.act[b.dataset.k]));updFinding(h);$('clock').textContent=fmt(S.t);return{h,det,st};}
-function updFinding(h){if(!$('v-sim').classList.contains('on'))return;const H=Math.round(h*100),a=Object.keys(S.act).length;
- $('finding').textContent=H>=75?(a?`C2 is holding at ${H}% despite ${a} active threat${a>1?'s':''}: the defences in place are working.`:'C2 is holding. Inject a threat or run the scenario to see how attacks degrade the company’s command and control, and which defences keep it working.'):H>=45?`C2 is degraded to ${H}%. Check the log and turn on the defences that counter the active threats.`:`C2 is critical at ${H}%. The company is close to losing control; mission command and PACE are the way back.`;}
-function tick(){if(S.paused)return;S.t++;
- if(S.run){for(const[t,k] of SCEN)if(S.t===t)inject(k);if(S.t===50){log('g','Scenario complete. Review which links failed and which defences mattered.');S.run=false;}}
- for(const k in S.act)if(--S.act[k]<=0){delete S.act[k];log('g',`${T[k].n} has ended.`);}
- if(S.move>0&&--S.move===0)log('g','CP re-established at new location.');
- const{det,st,h}=calc();
- for(const[l] of LINKS){if(st[l]!==S.last[l]&&S.last[l]){const nm=NODES[l][2];if(st[l]==='down')log('r',`Link to ${nm} lost.`);else if(st[l]==='alt')log('a',`Link to ${nm} switched to alternate means (PACE).`);else if(st[l]==='up')log('g',`Link to ${nm} restored.`);}S.last[l]=st[l];}
- if(det>=65){if(++S.hiDet===5){S.drone=6;log('a','Enemy drone over the CP after sustained emissions.');}}else S.hiDet=0;
- if(S.drone>0){S.drone--;if(S.move===0&&Math.random()<(S.def.cuas?.06:.2)){S.move=8;S.strikes=(S.strikes||0)+1;S.drone=0;S.hiDet=0;log('r',S.def.cuas?'Strike near the CP; dispersion limited the damage. CP displacing.':'Strike on the CP area. Casualties and kit lost; CP displacing.');}}
- S.hist.push({h:h*100,d:det,l:calc().up,t:Object.keys(S.act).length,s:S.strikes||0});if(S.hist.length>200)S.hist.shift();render();}
-let iv=setInterval(tick,1000);
-const syncBoxes=()=>DEFS.forEach(([k])=>$('d-'+k).checked=!!S.def[k]);
-$('run').onclick=()=>{init();$('log').innerHTML='';$('acount').textContent='';S.run=true;log('g','Scenario started: a 50-minute company defence with threats arriving in sequence.');render();};
-$('pause').onclick=e=>{S.paused=!S.paused;e.target.textContent=S.paused?'Resume':'Pause';};
-$('speed').onclick=e=>{S.spd=S.spd===1?3:1;e.target.textContent='Speed '+S.spd+'×';clearInterval(iv);iv=setInterval(tick,1000/S.spd);};
-$('reset').onclick=()=>{init();$('log').innerHTML='';$('acount').textContent='';log('g','Board reset.');render();};
-$('defs').onchange=e=>{const k=e.target.dataset.k;if(!k)return;S.def[k]=e.target.checked;log('g',`${DEFS.find(d=>d[0]===k)[1]} ${e.target.checked?'in place':'removed'}.`);render();drawMatrix();};
-$('threats').onclick=e=>{const b=e.target.closest('button');if(b){inject(b.dataset.k);render();}};
-$('presets').onclick=e=>{const p=e.target.dataset.p;if(!p)return;const on=p==='all'?DEFS.map(d=>d[0]):p==='basic'?['phones','comsec','gnssx']:[];S.def={};on.forEach(k=>S.def[k]=true);syncBoxes();log('g',`Preset applied: ${e.target.textContent}.`);render();drawMatrix();};
-/* ---------- matrix ---------- */
-let pickT=null;
-function drawMatrix(){const ok='var(--ok)';let h='<thead><tr><th>Threat</th>'+DEFS.map(d=>`<th class="v">${d[1]}</th>`).join('')+'<th class="v">All defences</th><th class="v">With your defences</th><th></th></tr></thead><tbody>';
- const all={};DEFS.forEach(d=>all[d[0]]=1);
- for(const[k,v] of Object.entries(T)){h+=`<tr data-k="${k}" class="${pickT===k?'pick':''}"><td><b>${v.n}</b></td>`;
-  DEFS.forEach(([d])=>{const m=v.m[d]||0;h+=`<td style="background:${m?`color-mix(in srgb,${ok} ${Math.round(m*100)}%,transparent)`:'transparent'}">${m?Math.round(m*100)+'%':'–'}</td>`;});
-  const a=Math.round((1-mit(k,all))*100),y=Math.round((1-mit(k))*100);h+=`<td><b>${a}%</b></td><td><b class="${y>=50?'g':y>0?'a':'r'}">${y}%</b></td><td><button data-go="${k}">Inject</button></td></tr>`;}
- $('mx').innerHTML=h+'</tbody>';
- const val=DEFS.map(([d,n])=>[n,Object.values(T).reduce((s,v)=>s+(v.m[d]||0),0)]).sort((a,b)=>b[1]-a[1]),mx=val[0][1];
- $('dval').innerHTML=val.map(([n,s])=>`<div class="b"><span>${n}</span><span class="t"><i style="width:${s/mx*100}%;background:var(--c3)"></i></span><span class="v">${s.toFixed(2)}</span></div>`).join('');}
-$('mx').onclick=e=>{const g=e.target.dataset.go;if(g){location.hash='sim';inject(g);render();return;}const tr=e.target.closest('tr[data-k]');if(tr){pickT=tr.dataset.k;explainInto(pickT,$('mT'),$('mB'));drawMatrix();}};
-/* ---------- tech ---------- */
-const PAL=['--c1','--c2','--c3','--c4'];let cat='comms',W={},sel=[];
-const words=['','Very low','Low','Medium','High','Very high'];
-const PRE={def:[5,5,2,1,4,3],adv:[3,3,3,4,3,5],ew:[5,5,1,2,4,3],eq:[3,3,3,3,3,3]};
-$('tcat').innerHTML=Object.entries(TECH).map(([k,v])=>`<button data-c="${k}">${v.name}</button>`).join('');
-function setCat(c){cat=c;const C=TECH[c];W={};C.crit.forEach((n,i)=>W[i]=3);sel=[];document.querySelectorAll('#tcat button').forEach(b=>b.classList.toggle('sel',b.dataset.c===c));
- $('tw').innerHTML=C.crit.map((n,i)=>`<label>${n}: <b id="wv${i}">3</b><input type="range" min="0" max="5" value="3" data-i="${i}" aria-label="Weight for ${n}"></label>`).join('');drawTech(true);}
-function scores(){const C=TECH[cat],tot=Object.values(W).reduce((a,b)=>a+b,0)||1;return C.items.map(([n,r,d])=>[n,r,d,r.reduce((s,x,i)=>s+x*W[i],0)/(5*tot)*100]).sort((a,b)=>b[3]-a[3]);}
-function drawTech(reset){const C=TECH[cat],sc=scores();if(reset||!sel.length)sel=sc.slice(0,3).map(x=>x[0]);
- $('trT').textContent='Ranking: '+C.name;
- $('trank').innerHTML=sc.map(([n,,d,s])=>{const i=sel.indexOf(n);return`<button data-n="${esc(n)}" title="${esc(d)}"><div class="b"><span>${i>=0?'● ':''}${esc(n)}</span><span class="t"><i style="width:${s}%;background:var(${i>=0?PAL[i]:'--soft'})"></i></span><span class="v">${Math.round(s)}</span></div></button>`;}).join('');
- $('ttab').innerHTML='<thead><tr><th>Technology</th>'+C.crit.map(c=>`<th>${c}</th>`).join('')+'<th>Notes</th></tr></thead><tbody>'+C.items.map(([n,r,d])=>`<tr><td><b>${esc(n)}</b></td>${r.map(x=>`<td>${x} · ${words[x]}</td>`).join('')}<td>${esc(d)}</td></tr>`).join('')+'</tbody>';
- drawRadar();}
-function drawRadar(){const s=$('radar'),Wd=s.clientWidth,Hd=s.clientHeight;if(!Wd)return;const C=TECH[cat],n=C.crit.length,cx=Wd/2,cy=Hd/2+6,R=Math.min(Wd,Hd)/2-(Wd<420?44:64),ink=css('--ink'),ln=css('--line'),soft=css('--soft');let g='';
- const pt=(i,v)=>{const a=-Math.PI/2+i*2*Math.PI/n;return[cx+Math.cos(a)*R*v/5,cy+Math.sin(a)*R*v/5];};
- for(let r=1;r<=5;r++)g+=`<polygon points="${C.crit.map((_,i)=>pt(i,r).join(',')).join(' ')}" fill="none" stroke="${ln}"/>`;
- C.crit.forEach((c,i)=>{const[x,y]=pt(i,5),[lx,ly]=pt(i,5.9);g+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${ln}"/>`;const w=(Wd<420?c.split(' ').slice(0,2).join(' '):c).split(' '),half=Math.ceil(w.length/2),ls=w.length>2?[w.slice(0,half).join(' '),w.slice(half).join(' ')]:[w.join(' ')];g+=`<text x="${lx}" y="${ly-(ls.length-1)*7}" text-anchor="${Math.abs(lx-cx)<10?'middle':lx>cx?'start':'end'}" dominant-baseline="middle" font-size="12" fill="${soft}">${ls.map((t,k)=>`<tspan x="${lx}" dy="${k?14:0}">${esc(t)}</tspan>`).join('')}</text>`;});
- sel.forEach((nm,j)=>{const it=C.items.find(x=>x[0]===nm);if(!it)return;const col=css(PAL[j]);g+=`<polygon points="${it[1].map((v,i)=>pt(i,v).join(',')).join(' ')}" fill="${col}" fill-opacity=".15" stroke="${col}" stroke-width="2.5"/>`;});
- s.innerHTML=g;$('rleg').innerHTML=sel.map((nm,j)=>`<span><i style="background:var(${PAL[j]})"></i>${esc(nm)}</span>`).join('');}
-$('tcat').onclick=e=>{const c=e.target.dataset.c;if(c)setCat(c);};
-$('tw').oninput=e=>{const i=e.target.dataset.i;if(i==null)return;W[i]=+e.target.value;$('wv'+i).textContent=e.target.value;drawTech();};
-$('tpre').onclick=e=>{const w=PRE[e.target.dataset.w];if(!w)return;TECH[cat].crit.forEach((_,i)=>{W[i]=w[i]??3;});document.querySelectorAll('#tw input').forEach(inp=>{inp.value=W[inp.dataset.i];$('wv'+inp.dataset.i).textContent=inp.value;});drawTech(true);};
-$('trank').onclick=e=>{const b=e.target.closest('button[data-n]');if(!b)return;const n=b.dataset.n,i=sel.indexOf(n);if(i>=0)sel.splice(i,1);else{if(sel.length>=4)sel.shift();sel.push(n);}drawTech();};
-const rro=new ResizeObserver(()=>drawRadar());rro.observe($('radar'));
-/* ---------- lessons ---------- */
-const VN={jam:'Jamming',df:'Direction finding',gnss:'GNSS',sat:'Network / satcom',dev:'Device compromise',phish:'Phishing',supply:'Supply chain',info:'Information ops'};let lv='all',lc='all';
-$('lv').innerHTML='<button data-v="all">All vectors</button>'+Object.entries(VN).map(([k,v])=>`<button data-v="${k}">${v}</button>`).join('');
-$('lc').innerHTML='<option value="all">All conflicts</option>'+[...new Set(CASES.map(c=>c.c))].map(c=>`<option>${esc(c)}</option>`).join('');
-function drawLessons(){document.querySelectorAll('#lv button').forEach(b=>b.classList.toggle('sel',b.dataset.v===lv));
- const base=CASES.filter(c=>lc==='all'||c.c===lc),f=base.filter(c=>lv==='all'||c.v.includes(lv));
- const cnt=Object.keys(VN).map(k=>[k,base.filter(c=>c.v.includes(k)).length]),mx=Math.max(1,...cnt.map(x=>x[1]));
- $('lbars').innerHTML=cnt.map(([k,n])=>`<button data-v="${k}"><div class="b"><span>${VN[k]}</span><span class="t"><i style="width:${n/mx*100}%;background:var(${k===lv?'--c2':'--c1'})"></i></span><span class="v">${n}</span></div></button>`).join('');
- const yrs=[2020,2021,2022,2023,2024,2025,2026],ym=Math.max(1,...yrs.map(y=>f.filter(c=>c.y===y).length));
- $('lhist').innerHTML=yrs.map(y=>{const n=f.filter(c=>c.y===y).length;return`<div><b>${n||''}</b><i style="height:${n/ym*80}%"></i><span>${y}</span></div>`;}).join('');
- $('lcards').innerHTML=f.length?f.sort((a,b)=>a.y-b.y).map(c=>`<article class="card"><div class="yr">${c.y}</div><div class="c">${esc(c.c)} · ${esc(c.s)}</div><h3 style="margin-top:6px">${esc(c.t)}</h3><div>${c.v.map(v=>`<span class="tag">${VN[v]}</span>`).join('')}</div><p style="margin:8px 0 4px"><b>Effect on C2:</b> ${esc(c.e)}</p><p style="margin:0"><b>Company lesson:</b> ${esc(c.l)}</p></article>`).join(''):'<p>No cases match these filters.</p>';}
-$('lv').onclick=e=>{const v=e.target.dataset.v;if(v){lv=v;drawLessons();}};
-$('lbars').onclick=e=>{const b=e.target.closest('button[data-v]');if(b){lv=lv===b.dataset.v?'all':b.dataset.v;drawLessons();}};
-$('lc').onchange=e=>{lc=e.target.value;drawLessons();};
-/* ---------- research ---------- */
-const TYPES=['Doctrine','Think tank','Academic','Industry','Government'];let rt='all';
-$('rt').innerHTML='<button data-t="all">All types</button>'+TYPES.map(t=>`<button data-t="${t}">${t}</button>`).join('');
-$('rr').innerHTML='<option value="all">All regions</option>'+[...new Set(LIB.map(r=>r[4]))].sort().map(r=>`<option>${esc(r)}</option>`).join('');
-function drawRes(){document.querySelectorAll('#rt button').forEach(b=>b.classList.toggle('sel',b.dataset.t===rt));const q=$('rq').value.toLowerCase(),rg=$('rr').value;
- const base=LIB.filter(r=>(rg==='all'||r[4]===rg)&&(!q||r.join(' ').toLowerCase().includes(q))),f=base.filter(r=>rt==='all'||r[3]===rt);
- $('rn').textContent=`${f.length} of ${LIB.length} sources`;
- const cnt=TYPES.map(t=>[t,base.filter(r=>r[3]===t).length]),mx=Math.max(1,...cnt.map(x=>x[1]));
- $('rbars').innerHTML=cnt.map(([t,n])=>`<button data-t="${t}"><div class="b"><span>${t}</span><span class="t"><i style="width:${n/mx*100}%;background:var(${t===rt?'--c2':'--c1'})"></i></span><span class="v">${n}</span></div></button>`).join('');
- const yrs=[...new Set(LIB.map(r=>r[2]))].sort(),ym=Math.max(1,...yrs.map(y=>f.filter(r=>r[2]===y).length));
- $('rhist').innerHTML=yrs.map(y=>{const n=f.filter(r=>r[2]===y).length;return`<div><b>${n||''}</b><i style="height:${n/ym*80}%"></i><span>${String(y).slice(2)}</span></div>`;}).join('');
- $('rtab').innerHTML='<thead><tr><th>Source</th><th>Author / organisation</th><th>Year</th><th>Type</th><th>Region</th><th>Key finding for C2</th></tr></thead><tbody>'+(f.length?f.sort((a,b)=>b[2]-a[2]).map(r=>`<tr><td><a href="${esc(r[6])}" target="_blank" rel="noopener"><b>${esc(r[0])}</b></a></td><td>${esc(r[1])}</td><td>${r[2]}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td>${esc(r[5])}</td></tr>`).join(''):'<tr><td colspan="6">No sources match.</td></tr>')+'</tbody>';}
-$('rt').onclick=e=>{const t=e.target.dataset.t;if(t){rt=t;drawRes();}};$('rbars').onclick=e=>{const b=e.target.closest('button[data-t]');if(b){rt=rt===b.dataset.t?'all':b.dataset.t;drawRes();}};
-$('rq').oninput=drawRes;$('rr').onchange=drawRes;
-/* ---------- readiness ---------- */
-const KEY='c2board-ready-v1';let ans={};try{ans=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){ans={};}
-$('rqs').innerHTML=READY.map(([a,qs],i)=>`<h3 style="margin-top:14px">${a}</h3>`+qs.map((q,j)=>`<div class="q"><span>${q}</span><div class="seg" role="radiogroup" aria-label="${esc(q)}">${[['2','Yes'],['1','Partly'],['0','No']].map(([v,l])=>`<label><input type="radio" name="q${i}_${j}" value="${v}" ${ans[`q${i}_${j}`]===v?'checked':''}>${l}</label>`).join('')}</div></div>`).join('')).join('');
-function drawReady(){const sc=READY.map(([a,qs],i)=>{let s=0,n=0;qs.forEach((_,j)=>{const v=ans[`q${i}_${j}`];if(v!=null){s+=+v;n++;}});return[a,n?s/(qs.length*2)*100:0,n];});
- const answered=sc.reduce((x,y)=>x+y[2],0),tot=Math.round(sc.reduce((x,y)=>x+y[1],0)/sc.length);
- $('rg').textContent=tot+'%';const st=tot>=75?['Ready: keep drilling','--ok']:tot>=45?['Partly ready: close the gaps below','--deg']:['Not ready: start with the priority actions','--down'];
- $('rgs').textContent=answered?st[0]:'Answer the questions to score your company';$('rgs').style.color=answered?css(st[1]):'';
- $('rab').innerHTML=sc.map(([a,s])=>`<div class="b"><span>${a}</span><span class="t"><i style="width:${s}%;background:var(${s>=75?'--ok':s>=45?'--deg':'--down'})"></i></span><span class="v">${Math.round(s)}%</span></div>`).join('');
- $('rpa').innerHTML=answered?sc.map((x,i)=>[x[1],i]).sort((a,b)=>a[0]-b[0]).slice(0,3).map(([s,i])=>`<li><b>${READY[i][0]}</b> (${Math.round(s)}%): ${READY[i][2]}</li>`).join(''):'<li>Answer the questions first.</li>';readyTot=answered?tot:null;render();return{sc,tot};}
-$('rqs').onchange=e=>{if(e.target.name){ans[e.target.name]=e.target.value;try{localStorage.setItem(KEY,JSON.stringify(ans));}catch(x){}drawReady();}};
-$('rclr').onclick=()=>{ans={};try{localStorage.removeItem(KEY);}catch(x){}document.querySelectorAll('#rqs input').forEach(i=>i.checked=false);drawReady();};
-$('rcopy').onclick=async()=>{const{sc,tot}=drawReady();const txt=`Company C2 readiness: ${tot}%\n`+sc.map(([a,s])=>`- ${a}: ${Math.round(s)}%`).join('\n');try{await navigator.clipboard.writeText(txt);$('rmsg').textContent='Summary copied.';}catch(x){$('rmsg').textContent='Copy was blocked by the browser.';}};
-/* ---------- routing ---------- */
-const VIEWS=['sim','matrix','tech','lessons','research','readiness'];
-function route(){let h=location.hash.slice(1);const demo=h==='demo';if(!VIEWS.includes(h))h='sim';
- VIEWS.forEach(v=>{$('v-'+v).classList.toggle('on',v===h);});document.querySelectorAll('.tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+h)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
- const VT={sim:'Operations picture',matrix:'Threat × defence matrix',tech:'Technology comparison',lessons:'Conflict lessons',research:'Research library',readiness:'Readiness check'};$('vt').textContent=VT[h];
- const F={matrix:'Most threats are countered by more than one defence; PACE, EMCON and device hygiene carry the most weight.',tech:'No single technology wins: the best mix pairs a high-bandwidth primary with links that cannot be jammed or switched off by others.',lessons:'Across 11 cases from 2020 to 2026, C2 was hit early and hardest, through signatures, networks and people.',research:'Doctrine, think tanks, academia and industry agree: assume degraded C2, disperse, and build redundancy.',readiness:'Score your company against the measures that mattered in recent wars, then fix the three weakest areas first.'};
- if(h!=='sim')$('finding').textContent=F[h];
- if(h==='matrix')drawMatrix();if(h==='tech')drawTech();if(h==='lessons')drawLessons();if(h==='research')drawRes();if(h==='readiness')drawReady();
- render();if(demo&&!S.run){$('run').click();$('speed').click();}}
-addEventListener('hashchange',route);
-setCat('comms');drawReady();log('g','Board ready. All data is simulated.');route();
+  let log2 = function(c, msg) {
+    const li = document.createElement("li");
+    li.innerHTML = '<span class="t">'.concat(fmt(S.t), '</span><span><span class="pill ').concat(c, '">').concat(c === "r" ? "Threat" : c === "a" ? "Warning" : "Info", "</span> </span>");
+    li.lastChild.append(msg);
+    const L = $("log");
+    L.prepend(li);
+    while (L.children.length > 80) L.lastChild.remove();
+    S.alerts = (S.alerts || 0) + (c === "r" ? 1 : 0);
+    $("acount").textContent = S.alerts + " threat alerts";
+  }, explainInto2 = function(k, tEl, bEl) {
+    const v = T[k];
+    tEl.textContent = v.n;
+    bEl.innerHTML = "";
+    [["How it works", v.how], ["What the company sees", v.see], ["Company response", v.do], ["Real-world example", v.ex]].forEach(([a, b]) => {
+      const dt = document.createElement("dt");
+      dt.textContent = a;
+      const dd = document.createElement("dd");
+      dd.textContent = b;
+      bEl.append(dt, dd);
+    });
+  }, inject2 = function(k) {
+    S.act[k] = DUR;
+    explainInto2(k, $("eT"), $("eB"));
+    log2("r", "".concat(T[k].n, " begins.") + (mit(k) < 0.5 ? " Defences are blunting it." : ""));
+  }, calc2 = function() {
+    const sev = {};
+    LINKS.forEach(([l]) => sev[l] = 0);
+    let det = S.def.phones ? 8 : 26;
+    if (!S.def.emcon) det += 14;
+    let mor = 0;
+    for (const k in S.act) {
+      const f = mit(k), v = T[k];
+      for (const l in v.links) sev[l] = Math.max(sev[l], v.links[l] * f);
+      det += v.det * f * 100;
+      mor += (v.morale || 0) * f;
+    }
+    if (S.move > 0) for (const l in sev) sev[l] = Math.max(sev[l], 0.45);
+    const st = {};
+    let h = 0, up = 0;
+    LINKS.forEach(([l, w]) => {
+      const s = sev[l];
+      let x = "up";
+      if (s >= 0.6) x = S.def.pace && l !== "gnss" ? "alt" : "down";
+      else if (s >= 0.3) x = "deg";
+      if (l === "gnss" && x === "down" && S.def.gnssx) x = "alt";
+      st[l] = x;
+      h += w * (x === "up" ? 1 : x === "down" ? 0 : 0.55);
+      if (x === "up") up++;
+    });
+    h -= mor;
+    if (S.def.mc) h = h + (1 - h) * 0.35;
+    h = Math.max(0, Math.min(1, h));
+    det = Math.max(0, Math.min(100, det));
+    return { st, h, det, up, sev };
+  }, drawMap2 = function(st, sev, det) {
+    const ok = css("--ok"), dg = css("--deg"), dn = css("--down"), ink = css("--ink"), pan = css("--pan2"), bg = css("--bg"), acc = css("--acc"), soft = css("--soft"), ln = css("--line");
+    const lab = { up: "Up", alt: "Alternate", deg: "Degraded", down: "Down" };
+    const A = S.act;
+    let g = "";
+    g += '<rect width="900" height="560" fill="#071725"/><rect width="900" height="112" fill="'.concat(dn, '" fill-opacity=".07"/>');
+    for (let x = 0; x <= 900; x += 75) g += '<line x1="'.concat(x, '" y1="0" x2="').concat(x, '" y2="560" stroke="').concat(ln, '" stroke-width="1"/><text x="').concat(x + 4, '" y="552" font-size="11" fill="').concat(soft, '">').concat(32 + x / 75, "</text>");
+    for (let y = 75; y <= 560; y += 75) g += '<line x1="0" y1="'.concat(y, '" x2="900" y2="').concat(y, '" stroke="').concat(ln, '" stroke-width="1"/><text x="4" y="').concat(y + 14, '" font-size="11" fill="').concat(soft, '">').concat(71 - y / 75, "</text>");
+    ["M0 300 C150 250 260 330 420 280 S700 230 900 290", "M0 330 C160 280 270 360 430 310 S700 265 900 320", "M60 560 C120 470 260 450 330 400 S420 380 470 420", "M560 0 C600 60 680 90 760 80 S880 40 900 60"].forEach((d) => g += '<path d="'.concat(d, '" fill="none" stroke="#173A57" stroke-width="1.5"/>'));
+    g += '<path d="M0 430 C120 410 180 470 300 455 S520 400 600 440 S780 520 900 500" fill="none" stroke="#12476E" stroke-width="7" stroke-linecap="round"/><text x="560" y="425" font-size="11" fill="'.concat(soft, '" font-style="italic">river</text>');
+    g += '<line x1="0" y1="112" x2="900" y2="112" stroke="'.concat(dn, '" stroke-width="2" stroke-dasharray="10 6"/><text x="896" y="104" text-anchor="end" font-size="12" font-weight="700" fill="').concat(dn, '">Forward line \xB7 enemy beyond</text>');
+    EW.forEach(([x, y], i) => {
+      g += '<path d="M'.concat(x, " ").concat(y - 12, " L").concat(x + 12, " ").concat(y + 9, " L").concat(x - 12, " ").concat(y + 9, ' Z" fill="').concat(dn, '"/><text x="').concat(x + 16, '" y="').concat(y + 4, '" font-size="11" fill="').concat(dn, '">Enemy EW ').concat(i + 1, " (sim)</text>");
+      if (A.jam) {
+        const f = mit("jam");
+        g += '<circle cx="'.concat(x, '" cy="').concat(y, '" r="').concat(120 + 200 * f, '" fill="').concat(dn, '" fill-opacity="').concat(0.05 + 0.1 * f, '" stroke="').concat(dn, '" stroke-opacity=".5" stroke-dasharray="4 6"/><circle class="ringa" cx="').concat(x, '" cy="').concat(y, '" r="20" fill="none" stroke="').concat(dn, '" style="animation:ring 1.6s linear infinite"/>');
+      }
+    });
+    if (A.df) {
+      const [cx, cy] = NODES.cp, f = mit("df");
+      EW.forEach(([x, y]) => g += '<line x1="'.concat(x, '" y1="').concat(y, '" x2="').concat(cx + (x < 450 ? -1 : 1) * 30 * (1 - f), '" y2="').concat(cy, '" stroke="').concat(dn, '" stroke-width="1.5" stroke-dasharray="6 5" class="pulse"/>'));
+      g += '<ellipse cx="'.concat(cx, '" cy="').concat(cy, '" rx="').concat(40 + 120 * (1 - f), '" ry="').concat(26 + 70 * (1 - f), '" fill="').concat(dn, '" fill-opacity=".08" stroke="').concat(dn, '" stroke-dasharray="3 4"/><text x="').concat(cx + 170, '" y="').concat(cy + 50, '" text-anchor="middle" font-size="12" font-weight="700" fill="').concat(dn, '">').concat(f < 0.5 ? "DF fix wide: EMCON working" : "DF fix on CP", "</text>");
+    }
+    LINKS.forEach(([l]) => {
+      if (l === "gnss") return;
+      const [a, b] = NODES.cp, [c, d] = NODES[l], x = st[l], col = x === "up" ? ok : x === "down" ? dn : dg, dash = x === "up" ? "" : x === "down" ? "2 7" : "10 7", hot = Object.keys(A).some((k) => T[k].links[l]);
+      g += '<line x1="'.concat(a, '" y1="').concat(b, '" x2="').concat(c, '" y2="').concat(d, '" stroke="').concat(col, '" stroke-opacity=".22" stroke-width="10"/><line x1="').concat(a, '" y1="').concat(b, '" x2="').concat(c, '" y2="').concat(d, '" stroke="').concat(col, '" stroke-width="2.5" stroke-dasharray="').concat(dash, '" stroke-linecap="round" class="').concat(hot ? "pulse" : "", '"/>');
+      const mx = a + (c - a) * 0.55, my = b + (d - b) * 0.55;
+      g += '<rect x="'.concat(mx - 40, '" y="').concat(my - 10, '" width="80" height="20" rx="10" fill="').concat(bg, '" stroke="').concat(col, '"/><text x="').concat(mx, '" y="').concat(my + 4, '" text-anchor="middle" font-size="11" font-weight="700" fill="').concat(col, '">').concat(lab[x], "</text>");
+    });
+    {
+      const [x, y] = NODES.gnss, c = st.gnss === "up" ? ok : st.gnss === "down" ? dn : dg;
+      g += '<g transform="translate('.concat(x, ",").concat(y, ')"><rect x="-10" y="-6" width="20" height="12" fill="').concat(c, '"/><rect x="-34" y="-4" width="20" height="8" fill="none" stroke="').concat(c, '"/><rect x="14" y="-4" width="20" height="8" fill="none" stroke="').concat(c, '"/><text x="0" y="26" text-anchor="middle" font-size="12" fill="').concat(ink, '">GNSS: ').concat(lab[st.gnss], "</text></g>");
+    }
+    if (A.gnss) {
+      const [x, y] = NODES.cp, f = mit("gnss");
+      if (f > 0.3) g += '<rect x="'.concat(x + 70, '" y="').concat(y - 95, '" width="150" height="40" rx="6" fill="none" stroke="').concat(dg, '" stroke-dasharray="5 4"/><text x="').concat(x + 145, '" y="').concat(y - 70, '" text-anchor="middle" font-size="12" fill="').concat(dg, '">Spoofed CP position</text><line x1="').concat(x + 40, '" y1="').concat(y - 20, '" x2="').concat(x + 80, '" y2="').concat(y - 55, '" stroke="').concat(dg, '" stroke-dasharray="3 3"/>');
+    }
+    const em = S.def.emcon ? 3 : 8;
+    for (let i = 0; i < em; i++) {
+      const [x, y] = NODES.cp, ang = i * 2.4 + S.t * 0.3;
+      g += '<circle cx="'.concat(x + Math.cos(ang) * (90 + i * 5), '" cy="').concat(y + Math.sin(ang) * (42 + i * 3), '" r="3" fill="').concat(acc, '" opacity=".85"/>');
+    }
+    if (!S.def.phones) {
+      const [x, y] = NODES.phone;
+      for (let i = 0; i < 9; i++) g += '<circle cx="'.concat(x - 60 + i * 37 % 120, '" cy="').concat(y - 28 + i * 23 % 20, '" r="3.5" fill="').concat(dg, '" class="pulse"/>');
+    }
+    const ring = (k, n, txt) => {
+      if (A[k] && mit(k) > 0.3) {
+        const [x, y] = NODES[n];
+        g += '<circle cx="'.concat(x, '" cy="').concat(y, '" r="44" fill="none" stroke="').concat(dn, '" stroke-width="2" class="pulse"/><text x="').concat(x, '" y="').concat(y + 58, '" text-anchor="middle" font-size="12" font-weight="700" fill="').concat(dn, '">').concat(txt, "</text>");
+      }
+    };
+    ring("sat", "sat", "Provider network attacked");
+    ring("dev", "pl2", "Device compromised");
+    ring("supply", "drone", "Tampered kit");
+    ring("phish", "phone", "Phishing lures");
+    ring("info", "phone", "Rumours spreading");
+    for (const [k, [x, y, n]] of Object.entries(NODES)) {
+      if (k === "gnss") continue;
+      const cp = k === "cp", w = cp ? 150 : k === "phone" ? 130 : 128;
+      const e = k === "cp" ? det : Math.round((sev[k] || 0) * 100);
+      const bc = e >= 60 ? dn : e >= 30 ? dg : acc;
+      g += '<rect x="'.concat(x - w / 2, '" y="').concat(y - 17, '" width="').concat(w, '" height="34" rx="6" fill="').concat(cp ? acc : pan, '" stroke="').concat(bc, '" stroke-width="').concat(cp ? 0 : 1.5, '"/><text x="').concat(x, '" y="').concat(y + 5, '" text-anchor="middle" font-family="Space Grotesk,Arial" font-weight="700" font-size="').concat(cp ? 15 : 13, '" fill="').concat(cp ? "#04121C" : ink, '">').concat(n, "</text>");
+    }
+    if (S.drone > 0) {
+      const [x, y] = NODES.cp;
+      g += '<g transform="translate('.concat(x + 110, ",").concat(y - 70, ')"><circle r="14" fill="').concat(dn, '" class="pulse"/><path d="M-20 -9 L20 9 M-20 9 L20 -9" stroke="').concat(dn, '" stroke-width="3"/><text x="24" y="-12" font-size="12" font-weight="700" fill="').concat(dn, '">Enemy drone over CP</text></g>');
+    }
+    if (S.move > 0) {
+      const [x, y] = NODES.cp;
+      g += '<text x="'.concat(x, '" y="').concat(y + 36, '" text-anchor="middle" font-size="12" font-weight="700" fill="').concat(dg, '">CP displacing (').concat(S.move, " min)</text>");
+    }
+    $("map").innerHTML = g;
+  }, drawRisk2 = function(st, sev, det) {
+    const lab = { up: ["Up", "g"], alt: ["Alternate", "a"], deg: ["Degraded", "a"], down: ["Down", "r"] };
+    const rows = [["cp", "Company CP", Math.round(det), det >= 65 ? ["Located", "r"] : det >= 40 ? ["Exposed", "a"] : ["Hidden", "g"], Object.keys(S.act).filter((k) => T[k].det).map((k) => T[k].n)[0] || "Own emissions"]].concat(LINKS.map(([l]) => {
+      const top = Object.keys(S.act).filter((k) => T[k].links[l]).sort((a, b) => T[b].links[l] * mit(b) - T[a].links[l] * mit(a))[0];
+      return [l, NODES[l][2], Math.round((sev[l] || 0) * 100), lab[st[l]], top ? T[top].n : "\u2013"];
+    })).sort((a, b) => b[2] - a[2]);
+    $("risk").innerHTML = "<thead><tr><th>Node</th><th>Status</th><th>Exposure</th><th>Main threat</th></tr></thead><tbody>" + rows.map(([k, n, e, [sl, sc], t]) => "<tr><td><b>".concat(n, '</b></td><td><span class="pill ').concat(sc, '">').concat(sl, '</span></td><td><div style="display:flex;gap:6px;align-items:center"><div class="bar"><i style="width:').concat(e, "%;background:var(").concat(e >= 60 ? "--down" : e >= 30 ? "--deg" : "--ok", ')"></i></div><b>').concat(e, "</b></div></td><td>").concat(t, "</td></tr>")).join("") + "</tbody>";
+  }, prep2 = function(cv) {
+    const W2 = cv.clientWidth, H = cv.clientHeight, r = devicePixelRatio || 1;
+    cv.width = W2 * r;
+    cv.height = H * r;
+    const cx = cv.getContext("2d");
+    cx.scale(r, r);
+    return [cx, W2, H];
+  }, drawSpec2 = function() {
+    const cv = $("spec");
+    if (!cv.clientWidth) return;
+    const [cx, W2, H] = prep2(cv), dn = css("--down"), ok = css("--ok"), soft = css("--soft"), jam = S.act.jam ? mit("jam") : 0;
+    cx.strokeStyle = soft;
+    cx.beginPath();
+    cx.moveTo(0, H - 18);
+    cx.lineTo(W2, H - 18);
+    cx.stroke();
+    cx.beginPath();
+    for (let x = 0; x < W2; x += 3) {
+      let y = H - 24 - Math.random() * 8;
+      if (jam && x > W2 * 0.25 && x < W2 * 0.8) y -= jam * (H * 0.55) + Math.random() * 10;
+      x ? cx.lineTo(x, y) : cx.moveTo(x, y);
+    }
+    cx.strokeStyle = jam ? dn : soft;
+    cx.lineWidth = 1.5;
+    cx.stroke();
+    cx.fillStyle = ok;
+    const n = S.def.emcon ? 2 : 6;
+    for (let i = 0; i < n; i++) if (Math.random() < (S.def.emcon ? 0.35 : 0.8)) cx.fillRect(W2 * (0.12 + 0.13 * i), H * 0.2 + Math.random() * 20, 6, H * 0.6);
+    if (!S.def.phones) {
+      cx.fillStyle = css("--deg");
+      for (let i = 0; i < 5; i++) cx.fillRect(W2 * 0.86 + i * 7, H * 0.35 + Math.random() * 20, 4, H * 0.4);
+    }
+    cx.fillStyle = soft;
+    cx.font = "12px Public Sans, Arial";
+    cx.fillText("VHF", 4, H - 4);
+    cx.fillText(W2 > 400 ? "drone links" : "drone", W2 * 0.45, H - 4);
+    cx.fillText("mobile", W2 - 46, H - 4);
+    $("specnote").textContent = jam ? "Raised noise floor across the band: jamming. Own signals are drowned out." : !S.def.phones ? "Amber spikes on the right are personal phones: an easy signature to locate." : S.def.emcon ? "Few, short transmissions: EMCON makes the CP harder to find." : "Green spikes are your own transmissions: each one is a signature the enemy can locate.";
+  }, spark2 = function(id, key, col, max = 100) {
+    const cv = $(id);
+    if (!cv.clientWidth) return;
+    const [cx, W2, H] = prep2(cv), h = S.hist.slice(-40);
+    if (h.length < 2) {
+      cx.strokeStyle = css("--line");
+      cx.beginPath();
+      cx.moveTo(0, H / 2);
+      cx.lineTo(W2, H / 2);
+      cx.stroke();
+      return;
+    }
+    cx.strokeStyle = css(col);
+    cx.lineWidth = 1.8;
+    cx.beginPath();
+    h.forEach((p, i) => {
+      const x = i / (h.length - 1) * W2, y = H - 2 - Math.min(p[key], max) / max * (H - 4);
+      i ? cx.lineTo(x, y) : cx.moveTo(x, y);
+    });
+    cx.stroke();
+  }, render2 = function() {
+    const { st, h, det, up, sev } = calc2();
+    const sim = $("v-sim").classList.contains("on");
+    if (sim) {
+      drawMap2(st, sev, det);
+      drawSpec2();
+      drawRisk2(st, sev, det);
+    }
+    const H = Math.round(h * 100), D = Math.round(det);
+    $("kH").textContent = H + "%";
+    $("kD").textContent = D + "%";
+    $("kL").textContent = up + "/8";
+    const hs = H >= 75 ? ["Effective", "--ok"] : H >= 45 ? ["Degraded", "--deg"] : ["Critical", "--down"];
+    $("kHs").textContent = hs[0];
+    $("kHs").style.color = css(hs[1]);
+    const ds = D < 40 ? ["Low", "--ok"] : D < 65 ? ["Elevated", "--deg"] : ["High: CP likely located", "--down"];
+    $("kDs").textContent = ds[0];
+    $("kDs").style.color = css(ds[1]);
+    const alt = Object.values(st).filter((x) => x === "alt").length;
+    $("kLs").textContent = alt ? alt + " on alternate" : up === 8 ? "All primaries" : "Some links lost";
+    $("kLs").style.color = css(up === 8 ? "--ok" : up >= 5 ? "--deg" : "--down");
+    const a = Object.keys(S.act);
+    $("kT").textContent = a.length;
+    $("kTs").textContent = a.length ? a.map((k) => T[k].n.split(" ")[0]).join(", ") : "None";
+    $("kTs").style.color = css(a.length ? "--down" : "--ok");
+    $("kS").textContent = S.strikes || 0;
+    $("kSs").textContent = S.strikes ? S.move > 0 ? "CP displacing" : "CP re-established" : "No strikes";
+    $("kSs").style.color = css(S.strikes ? "--down" : "--ok");
+    if (readyTot != null) {
+      $("kR").textContent = readyTot + "%";
+      $("kRs").textContent = readyTot >= 75 ? "Ready" : readyTot >= 45 ? "Partly ready" : "Not ready";
+      $("kRs").style.color = css(readyTot >= 75 ? "--ok" : readyTot >= 45 ? "--deg" : "--down");
+    } else {
+      $("kR").textContent = "\u2013";
+      $("kRs").textContent = "Not assessed";
+      $("kRs").style.color = "";
+    }
+    spark2("sp-h", "h", "--ok");
+    spark2("sp-d", "d", "--down");
+    spark2("sp-l", "l", "--acc", 8);
+    spark2("sp-t", "t", "--down", 8);
+    spark2("sp-s", "s", "--down", Math.max(3, S.strikes || 0));
+    {
+      const cv = $("sp-r");
+      if (cv.clientWidth) {
+        const [cx, W2, H2] = prep2(cv);
+        cx.fillStyle = css("--line");
+        cx.fillRect(0, H2 / 2 - 3, W2, 6);
+        if (readyTot != null) {
+          cx.fillStyle = css("--acc");
+          cx.fillRect(0, H2 / 2 - 3, W2 * readyTot / 100, 6);
+        }
+      }
+    }
+    document.querySelectorAll("#threats button").forEach((b) => b.classList.toggle("on", !!S.act[b.dataset.k]));
+    updFinding2(h);
+    $("clock").textContent = fmt(S.t);
+    return { h, det, st };
+  }, updFinding2 = function(h) {
+    if (!$("v-sim").classList.contains("on")) return;
+    const H = Math.round(h * 100), a = Object.keys(S.act).length;
+    $("finding").textContent = H >= 75 ? a ? "C2 is holding at ".concat(H, "% despite ").concat(a, " active threat").concat(a > 1 ? "s" : "", ": the defences in place are working.") : "C2 is holding. Inject a threat or run the scenario to see how attacks degrade the company\u2019s command and control, and which defences keep it working." : H >= 45 ? "C2 is degraded to ".concat(H, "%. Check the log and turn on the defences that counter the active threats.") : "C2 is critical at ".concat(H, "%. The company is close to losing control; mission command and PACE are the way back.");
+  }, tick2 = function() {
+    if (S.paused) return;
+    S.t++;
+    if (S.run) {
+      for (const [t, k] of SCEN) if (S.t === t) inject2(k);
+      if (S.t === 50) {
+        log2("g", "Scenario complete. Review which links failed and which defences mattered.");
+        S.run = false;
+      }
+    }
+    for (const k in S.act) if (--S.act[k] <= 0) {
+      delete S.act[k];
+      log2("g", "".concat(T[k].n, " has ended."));
+    }
+    if (S.move > 0 && --S.move === 0) log2("g", "CP re-established at new location.");
+    const { det, st, h } = calc2();
+    for (const [l] of LINKS) {
+      if (st[l] !== S.last[l] && S.last[l]) {
+        const nm = NODES[l][2];
+        if (st[l] === "down") log2("r", "Link to ".concat(nm, " lost."));
+        else if (st[l] === "alt") log2("a", "Link to ".concat(nm, " switched to alternate means (PACE)."));
+        else if (st[l] === "up") log2("g", "Link to ".concat(nm, " restored."));
+      }
+      S.last[l] = st[l];
+    }
+    if (det >= 65) {
+      if (++S.hiDet === 5) {
+        S.drone = 6;
+        log2("a", "Enemy drone over the CP after sustained emissions.");
+      }
+    } else S.hiDet = 0;
+    if (S.drone > 0) {
+      S.drone--;
+      if (S.move === 0 && Math.random() < (S.def.cuas ? 0.06 : 0.2)) {
+        S.move = 8;
+        S.strikes = (S.strikes || 0) + 1;
+        S.drone = 0;
+        S.hiDet = 0;
+        log2("r", S.def.cuas ? "Strike near the CP; dispersion limited the damage. CP displacing." : "Strike on the CP area. Casualties and kit lost; CP displacing.");
+      }
+    }
+    S.hist.push({ h: h * 100, d: det, l: calc2().up, t: Object.keys(S.act).length, s: S.strikes || 0 });
+    if (S.hist.length > 200) S.hist.shift();
+    render2();
+  }, drawMatrix2 = function() {
+    const ok = "var(--ok)";
+    let h = "<thead><tr><th>Threat</th>" + DEFS.map((d) => '<th class="v">'.concat(d[1], "</th>")).join("") + '<th class="v">All defences</th><th class="v">With your defences</th><th></th></tr></thead><tbody>';
+    const all = {};
+    DEFS.forEach((d) => all[d[0]] = 1);
+    for (const [k, v] of Object.entries(T)) {
+      h += '<tr data-k="'.concat(k, '" class="').concat(pickT === k ? "pick" : "", '"><td><b>').concat(v.n, "</b></td>");
+      DEFS.forEach(([d]) => {
+        const m = v.m[d] || 0;
+        h += '<td style="background:'.concat(m ? "rgba(61,220,151,".concat((m * 0.85).toFixed(2), ")") : "transparent", '">').concat(m ? Math.round(m * 100) + "%" : "\u2013", "</td>");
+      });
+      const a = Math.round((1 - mit(k, all)) * 100), y = Math.round((1 - mit(k)) * 100);
+      h += "<td><b>".concat(a, '%</b></td><td><b class="').concat(y >= 50 ? "g" : y > 0 ? "a" : "r", '">').concat(y, '%</b></td><td><button data-go="').concat(k, '">Inject</button></td></tr>');
+    }
+    $("mx").innerHTML = h + "</tbody>";
+    const val = DEFS.map(([d, n]) => [n, Object.values(T).reduce((s, v) => s + (v.m[d] || 0), 0)]).sort((a, b) => b[1] - a[1]), mx = val[0][1];
+    $("dval").innerHTML = val.map(([n, s]) => '<div class="b"><span>'.concat(n, '</span><span class="t"><i style="width:').concat(s / mx * 100, '%;background:var(--c3)"></i></span><span class="v">').concat(s.toFixed(2), "</span></div>")).join("");
+  }, setCat2 = function(c) {
+    cat = c;
+    const C = TECH[c];
+    W = {};
+    C.crit.forEach((n, i) => W[i] = 3);
+    sel = [];
+    document.querySelectorAll("#tcat button").forEach((b) => b.classList.toggle("sel", b.dataset.c === c));
+    $("tw").innerHTML = C.crit.map((n, i) => "<label>".concat(n, ': <b id="wv').concat(i, '">3</b><input type="range" min="0" max="5" value="3" data-i="').concat(i, '" aria-label="Weight for ').concat(n, '"></label>')).join("");
+    drawTech2(true);
+  }, scores2 = function() {
+    const C = TECH[cat], tot = Object.values(W).reduce((a, b) => a + b, 0) || 1;
+    return C.items.map(([n, r, d]) => [n, r, d, r.reduce((s, x, i) => s + x * W[i], 0) / (5 * tot) * 100]).sort((a, b) => b[3] - a[3]);
+  }, drawTech2 = function(reset) {
+    const C = TECH[cat], sc = scores2();
+    if (reset || !sel.length) sel = sc.slice(0, 3).map((x) => x[0]);
+    $("trT").textContent = "Ranking: " + C.name;
+    $("trank").innerHTML = sc.map(([n, , d, s]) => {
+      const i = sel.indexOf(n);
+      return '<button data-n="'.concat(esc(n), '" title="').concat(esc(d), '"><div class="b"><span>').concat(i >= 0 ? "\u25CF " : "").concat(esc(n), '</span><span class="t"><i style="width:').concat(s, "%;background:var(").concat(i >= 0 ? PAL[i] : "--soft", ')"></i></span><span class="v">').concat(Math.round(s), "</span></div></button>");
+    }).join("");
+    $("ttab").innerHTML = "<thead><tr><th>Technology</th>" + C.crit.map((c) => "<th>".concat(c, "</th>")).join("") + "<th>Notes</th></tr></thead><tbody>" + C.items.map(([n, r, d]) => "<tr><td><b>".concat(esc(n), "</b></td>").concat(r.map((x) => "<td>".concat(x, " \xB7 ").concat(words[x], "</td>")).join(""), "<td>").concat(esc(d), "</td></tr>")).join("") + "</tbody>";
+    drawRadar2();
+  }, drawRadar2 = function() {
+    const s = $("radar"), Wd = s.clientWidth, Hd = s.clientHeight;
+    if (!Wd) return;
+    const C = TECH[cat], n = C.crit.length, cx = Wd / 2, cy = Hd / 2 + 6, R = Math.min(Wd, Hd) / 2 - (Wd < 420 ? 44 : 64), ink = css("--ink"), ln = css("--line"), soft = css("--soft");
+    let g = "";
+    const pt = (i, v) => {
+      const a = -Math.PI / 2 + i * 2 * Math.PI / n;
+      return [cx + Math.cos(a) * R * v / 5, cy + Math.sin(a) * R * v / 5];
+    };
+    for (let r = 1; r <= 5; r++) g += '<polygon points="'.concat(C.crit.map((_, i) => pt(i, r).join(",")).join(" "), '" fill="none" stroke="').concat(ln, '"/>');
+    C.crit.forEach((c, i) => {
+      const [x, y] = pt(i, 5), [lx, ly] = pt(i, 5.9);
+      g += '<line x1="'.concat(cx, '" y1="').concat(cy, '" x2="').concat(x, '" y2="').concat(y, '" stroke="').concat(ln, '"/>');
+      const w = (Wd < 420 ? c.split(" ").slice(0, 2).join(" ") : c).split(" "), half = Math.ceil(w.length / 2), ls = w.length > 2 ? [w.slice(0, half).join(" "), w.slice(half).join(" ")] : [w.join(" ")];
+      g += '<text x="'.concat(lx, '" y="').concat(ly - (ls.length - 1) * 7, '" text-anchor="').concat(Math.abs(lx - cx) < 10 ? "middle" : lx > cx ? "start" : "end", '" dominant-baseline="middle" font-size="12" fill="').concat(soft, '">').concat(ls.map((t, k) => '<tspan x="'.concat(lx, '" dy="').concat(k ? 14 : 0, '">').concat(esc(t), "</tspan>")).join(""), "</text>");
+    });
+    sel.forEach((nm, j) => {
+      const it = C.items.find((x) => x[0] === nm);
+      if (!it) return;
+      const col = css(PAL[j]);
+      g += '<polygon points="'.concat(it[1].map((v, i) => pt(i, v).join(",")).join(" "), '" fill="').concat(col, '" fill-opacity=".15" stroke="').concat(col, '" stroke-width="2.5"/>');
+    });
+    s.innerHTML = g;
+    $("rleg").innerHTML = sel.map((nm, j) => '<span><i style="background:var('.concat(PAL[j], ')"></i>').concat(esc(nm), "</span>")).join("");
+  }, drawLessons2 = function() {
+    document.querySelectorAll("#lv button").forEach((b) => b.classList.toggle("sel", b.dataset.v === lv));
+    const base = CASES.filter((c) => lc === "all" || c.c === lc), f = base.filter((c) => lv === "all" || c.v.includes(lv));
+    const cnt = Object.keys(VN).map((k) => [k, base.filter((c) => c.v.includes(k)).length]), mx = Math.max(1, ...cnt.map((x) => x[1]));
+    $("lbars").innerHTML = cnt.map(([k, n]) => '<button data-v="'.concat(k, '"><div class="b"><span>').concat(VN[k], '</span><span class="t"><i style="width:').concat(n / mx * 100, "%;background:var(").concat(k === lv ? "--c2" : "--c1", ')"></i></span><span class="v">').concat(n, "</span></div></button>")).join("");
+    const yrs = [2020, 2021, 2022, 2023, 2024, 2025, 2026], ym = Math.max(1, ...yrs.map((y) => f.filter((c) => c.y === y).length));
+    $("lhist").innerHTML = yrs.map((y) => {
+      const n = f.filter((c) => c.y === y).length;
+      return "<div><b>".concat(n || "", '</b><i style="height:').concat(n / ym * 80, '%"></i><span>').concat(y, "</span></div>");
+    }).join("");
+    $("lcards").innerHTML = f.length ? f.sort((a, b) => a.y - b.y).map((c) => '<article class="card"><div class="yr">'.concat(c.y, '</div><div class="c">').concat(esc(c.c), " \xB7 ").concat(esc(c.s), '</div><h3 style="margin-top:6px">').concat(esc(c.t), "</h3><div>").concat(c.v.map((v) => '<span class="tag">'.concat(VN[v], "</span>")).join(""), '</div><p style="margin:8px 0 4px"><b>Effect on C2:</b> ').concat(esc(c.e), '</p><p style="margin:0"><b>Company lesson:</b> ').concat(esc(c.l), "</p></article>")).join("") : "<p>No cases match these filters.</p>";
+  }, drawRes2 = function() {
+    document.querySelectorAll("#rt button").forEach((b) => b.classList.toggle("sel", b.dataset.t === rt));
+    const q = $("rq").value.toLowerCase(), rg = $("rr").value;
+    const base = LIB.filter((r) => (rg === "all" || r[4] === rg) && (!q || r.join(" ").toLowerCase().includes(q))), f = base.filter((r) => rt === "all" || r[3] === rt);
+    $("rn").textContent = "".concat(f.length, " of ").concat(LIB.length, " sources");
+    const cnt = TYPES.map((t) => [t, base.filter((r) => r[3] === t).length]), mx = Math.max(1, ...cnt.map((x) => x[1]));
+    $("rbars").innerHTML = cnt.map(([t, n]) => '<button data-t="'.concat(t, '"><div class="b"><span>').concat(t, '</span><span class="t"><i style="width:').concat(n / mx * 100, "%;background:var(").concat(t === rt ? "--c2" : "--c1", ')"></i></span><span class="v">').concat(n, "</span></div></button>")).join("");
+    const yrs = [...new Set(LIB.map((r) => r[2]))].sort(), ym = Math.max(1, ...yrs.map((y) => f.filter((r) => r[2] === y).length));
+    $("rhist").innerHTML = yrs.map((y) => {
+      const n = f.filter((r) => r[2] === y).length;
+      return "<div><b>".concat(n || "", '</b><i style="height:').concat(n / ym * 80, '%"></i><span>').concat(String(y).slice(2), "</span></div>");
+    }).join("");
+    $("rtab").innerHTML = "<thead><tr><th>Source</th><th>Author / organisation</th><th>Year</th><th>Type</th><th>Region</th><th>Key finding for C2</th></tr></thead><tbody>" + (f.length ? f.sort((a, b) => b[2] - a[2]).map((r) => '<tr><td><a href="'.concat(esc(r[6]), '" target="_blank" rel="noopener"><b>').concat(esc(r[0]), "</b></a></td><td>").concat(esc(r[1]), "</td><td>").concat(r[2], "</td><td>").concat(esc(r[3]), "</td><td>").concat(esc(r[4]), "</td><td>").concat(esc(r[5]), "</td></tr>")).join("") : '<tr><td colspan="6">No sources match.</td></tr>') + "</tbody>";
+  }, drawReady2 = function() {
+    const sc = READY.map(([a, qs], i) => {
+      let s = 0, n = 0;
+      qs.forEach((_, j) => {
+        const v = ans["q".concat(i, "_").concat(j)];
+        if (v != null) {
+          s += +v;
+          n++;
+        }
+      });
+      return [a, n ? s / (qs.length * 2) * 100 : 0, n];
+    });
+    const answered = sc.reduce((x, y) => x + y[2], 0), tot = Math.round(sc.reduce((x, y) => x + y[1], 0) / sc.length);
+    $("rg").textContent = tot + "%";
+    const st = tot >= 75 ? ["Ready: keep drilling", "--ok"] : tot >= 45 ? ["Partly ready: close the gaps below", "--deg"] : ["Not ready: start with the priority actions", "--down"];
+    $("rgs").textContent = answered ? st[0] : "Answer the questions to score your company";
+    $("rgs").style.color = answered ? css(st[1]) : "";
+    $("rab").innerHTML = sc.map(([a, s]) => '<div class="b"><span>'.concat(a, '</span><span class="t"><i style="width:').concat(s, "%;background:var(").concat(s >= 75 ? "--ok" : s >= 45 ? "--deg" : "--down", ')"></i></span><span class="v">').concat(Math.round(s), "%</span></div>")).join("");
+    $("rpa").innerHTML = answered ? sc.map((x, i) => [x[1], i]).sort((a, b) => a[0] - b[0]).slice(0, 3).map(([s, i]) => "<li><b>".concat(READY[i][0], "</b> (").concat(Math.round(s), "%): ").concat(READY[i][2], "</li>")).join("") : "<li>Answer the questions first.</li>";
+    readyTot = answered ? tot : null;
+    render2();
+    return { sc, tot };
+  }, route2 = function() {
+    let h = location.hash.slice(1);
+    const demo = h === "demo";
+    if (!VIEWS.includes(h)) h = "sim";
+    VIEWS.forEach((v) => {
+      $("v-" + v).classList.toggle("on", v === h);
+    });
+    document.querySelectorAll(".tabs a").forEach((a) => {
+      if (a.getAttribute("href") === "#" + h) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+    });
+    const VT = { sim: "Operations picture", matrix: "Threat \xD7 defence matrix", tech: "Technology comparison", lessons: "Conflict lessons", research: "Research library", readiness: "Readiness check" };
+    $("vt").textContent = VT[h];
+    const F = { matrix: "Most threats are countered by more than one defence; PACE, EMCON and device hygiene carry the most weight.", tech: "No single technology wins: the best mix pairs a high-bandwidth primary with links that cannot be jammed or switched off by others.", lessons: "Across 11 cases from 2020 to 2026, C2 was hit early and hardest, through signatures, networks and people.", research: "Doctrine, think tanks, academia and industry agree: assume degraded C2, disperse, and build redundancy.", readiness: "Score your company against the measures that mattered in recent wars, then fix the three weakest areas first." };
+    if (h !== "sim") $("finding").textContent = F[h];
+    if (h === "matrix") drawMatrix2();
+    if (h === "tech") drawTech2();
+    if (h === "lessons") drawLessons2();
+    if (h === "research") drawRes2();
+    if (h === "readiness") drawReady2();
+    render2();
+    if (demo && !S.run) {
+      $("run").click();
+      $("speed").click();
+    }
+  };
+  var log = log2, explainInto = explainInto2, inject = inject2, calc = calc2, drawMap = drawMap2, drawRisk = drawRisk2, prep = prep2, drawSpec = drawSpec2, spark = spark2, render = render2, updFinding = updFinding2, tick = tick2, drawMatrix = drawMatrix2, setCat = setCat2, scores = scores2, drawTech = drawTech2, drawRadar = drawRadar2, drawLessons = drawLessons2, drawRes = drawRes2, drawReady = drawReady2, route = route2;
+  const $ = (id) => document.getElementById(id);
+  const probe = document.createElement("i");
+  probe.style.display = "none";
+  document.body.append(probe);
+  const css = (v) => {
+    probe.style.color = "var(".concat(v, ")");
+    return getComputedStyle(probe).color;
+  };
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const NODES = { cp: [450, 320, "Company CP"], bn: [450, 505, "Battalion HQ"], pl1: [190, 195, "1 Platoon"], pl2: [450, 175, "2 Platoon"], pl3: [710, 200, "3 Platoon"], drone: [720, 345, "Drone team"], sat: [230, 360, "Satcom terminal"], gnss: [790, 490, "GNSS (sky)"], phone: [310, 255, "Phones cluster"] };
+  const EW = [[170, 52], [720, 48]];
+  const LINKS = [["bn", 0.25], ["pl1", 0.1], ["pl2", 0.1], ["pl3", 0.1], ["drone", 0.12], ["sat", 0.08], ["gnss", 0.1], ["phone", 0.1]];
+  const DEFS = [["pace", "PACE plan", "Alternate, contingency and emergency means for every link"], ["emcon", "Emission control", "Short, low-power transmissions, remote antennas"], ["comsec", "COMSEC and frequency hopping", "Encryption, hopping, authentication"], ["phones", "Phone discipline", "Phones off or collected forward of the line"], ["gnssx", "GNSS cross-check", "Map, compass, alternate constellations"], ["hyg", "Device hygiene and awareness", "Managed devices, lost-device drill, phishing training"], ["cuas", "Counter-UAS and dispersion", "Sentries, nets, detectors, dispersed CP"], ["supply", "Supply-chain checks", "Authorised sources, inspect deliveries"], ["info", "Trusted info channel", "Commander briefs troops, verify claims"], ["mc", "Mission command", "Intent and delegated authority when cut off"]];
+  const T = {
+    jam: { n: "Radio and drone jamming", links: { pl1: 0.9, pl2: 0.9, pl3: 0.9, drone: 0.95 }, det: 0, m: { pace: 0.55, comsec: 0.3 }, how: "A jammer swamps the receiver with noise on the frequencies the company uses, so voice, data and drone video can\u2019t get through.", see: "Net goes to noise or silence, drone feed freezes, BMS stops updating.", do: "Report it as contact, switch per PACE (alternate frequency, relay, line, runner), raise readiness: jamming often precedes an assault.", ex: "Ukraine 2022\u201326: constant drone/jammer contest; RUSI found ~90% of drones lost in 2022." },
+    df: { n: "Direction finding on CP", links: {}, det: 0.5, m: { emcon: 0.6, phones: 0.25, cuas: 0.15 }, how: "Enemy receivers intercept transmissions and take bearings from several points to fix the transmitter, then cue drones or artillery.", see: "Enemy drone overhead soon after long transmissions; fire on recently used sites.", do: "Tighten EMCON, use remote antennas, displace the CP, keep transmissions short.", ex: "Nagorno-Karabakh 2020: decoys baited Armenian radars to switch on; emitters were then struck." },
+    gnss: { n: "GNSS spoofing", links: { gnss: 0.95, drone: 0.5 }, det: 0, m: { gnssx: 0.7 }, how: "Counterfeit satellite signals make receivers show a confident but false position and time.", see: "Positions jump, speed shown while stationary, clock errors, drones drift off course.", do: "Report spoofing, cross-check with map, compass and terrain, recover drones manually, use surveyed points for fires.", ex: "Baltic: GNSS interference reports in Swedish airspace rose from 55 (2023) to 733 (2025). GPS spoofing reported around Op Sindoor." },
+    sat: { n: "Satcom / network cyber attack", links: { sat: 1, bn: 0.7 }, det: 0, m: { pace: 0.6 }, how: "Attackers break into a provider\u2019s management network and disable terminals or services across a whole region.", see: "Satcom and data links to battalion drop with no local cause.", do: "Move to HF, then runner or liaison officer per PACE; act on intent until restored.", ex: "Viasat KA-SAT, 24 Feb 2022: tens of thousands of modems wiped an hour before the invasion." },
+    dev: { n: "Captured or compromised tablet", links: { pl2: 0.5 }, det: 0.3, m: { hyg: 0.7, comsec: 0.2 }, how: "Malware on a lost or captured device steals files, keys and locations, and scans the network for more targets.", see: "A device missing after contact; odd battery drain, heat or pop-ups.", do: "Lost-device drill: report, remote-wipe, revoke accounts and keys, re-key the net.", ex: "Infamous Chisel (2023): GRU malware aimed at Ukrainian military Android tablets, reportedly via captured devices." },
+    phish: { n: "Phishing of personnel", links: { phone: 0.7 }, det: 0.15, m: { hyg: 0.6, phones: 0.2 }, how: "A convincing \u201Cofficial\u201D message leads to a fake login page or a file that steals credentials and opens remote access.", see: "Urgent PDFs, fake government login pages, files named like documents ending in .exe.", do: "Don\u2019t click; report to the NCO; signals block and warn; brief the lure to the company.", ex: "APT36 / Transparent Tribe used Pahalgam-themed lures against Indian defence personnel in 2025." },
+    supply: { n: "Tampered equipment", links: { drone: 0.9 }, det: 0.1, m: { supply: 0.8 }, how: "Equipment is altered before it reaches the unit, to spy, fail on command or cause harm.", see: "Kit from an unusual source, odd weight or behaviour, unexpected firmware.", do: "Accept only authorised supply, inspect deliveries, quarantine and report anything odd.", ex: "Lebanon, Sep 2024: thousands of pagers and walkie-talkies exploded after supply-chain tampering." },
+    info: { n: "Information operation", links: { phone: 0.5 }, det: 0, morale: 0.15, m: { info: 0.7, mc: 0.3 }, how: "False claims, deepfakes and rumours flood social media to cause fear and doubt in official channels.", see: "Viral messages that HQ is destroyed, families calling troops, rumours driving decisions.", do: "Verify through trusted channels, the commander briefs troops directly, report the narrative up.", ex: "Op Sindoor 2025: false \u201C70% power grid down\u201D claim and a deepfake of the External Affairs Minister." }
+  };
+  const SCEN = [[2, "phish"], [6, "df"], [10, "jam"], [16, "gnss"], [22, "sat"], [28, "info"], [34, "dev"], [40, "supply"]];
+  const DUR = 12, fmt = (t) => "H+" + String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0");
+  let S;
+  const init = () => {
+    const d = S ? S.def : {};
+    S = { t: 0, act: {}, def: d, hiDet: 0, drone: 0, move: 0, run: false, paused: false, spd: S ? S.spd : 1, last: {}, hist: [] };
+  };
+  init();
+  $("defs").innerHTML = DEFS.map(([k, n, d]) => '<label><input type="checkbox" id="d-'.concat(k, '" data-k="').concat(k, '"><span>').concat(n, "<small>").concat(d, "</small></span></label>")).join("");
+  $("threats").innerHTML = Object.entries(T).map(([k, v]) => '<button data-k="'.concat(k, '">').concat(v.n, "</button>")).join("");
+  const mit = (k, def = S.def) => {
+    let f = 1;
+    for (const [d, m] of Object.entries(T[k].m)) if (def[d]) f *= 1 - m;
+    return f;
+  };
+  let readyTot = null;
+  let iv = setInterval(tick2, 1e3);
+  const syncBoxes = () => DEFS.forEach(([k]) => $("d-" + k).checked = !!S.def[k]);
+  $("run").onclick = () => {
+    init();
+    $("log").innerHTML = "";
+    $("acount").textContent = "";
+    S.run = true;
+    log2("g", "Scenario started: a 50-minute company defence with threats arriving in sequence.");
+    render2();
+  };
+  $("pause").onclick = (e) => {
+    S.paused = !S.paused;
+    e.target.textContent = S.paused ? "Resume" : "Pause";
+  };
+  $("speed").onclick = (e) => {
+    S.spd = S.spd === 1 ? 3 : 1;
+    e.target.textContent = "Speed " + S.spd + "\xD7";
+    clearInterval(iv);
+    iv = setInterval(tick2, 1e3 / S.spd);
+  };
+  $("reset").onclick = () => {
+    init();
+    $("log").innerHTML = "";
+    $("acount").textContent = "";
+    log2("g", "Board reset.");
+    render2();
+  };
+  $("defs").onchange = (e) => {
+    const k = e.target.dataset.k;
+    if (!k) return;
+    S.def[k] = e.target.checked;
+    log2("g", "".concat(DEFS.find((d) => d[0] === k)[1], " ").concat(e.target.checked ? "in place" : "removed", "."));
+    render2();
+    drawMatrix2();
+  };
+  $("threats").onclick = (e) => {
+    const b = e.target.closest("button");
+    if (b) {
+      inject2(b.dataset.k);
+      render2();
+    }
+  };
+  $("presets").onclick = (e) => {
+    const p = e.target.dataset.p;
+    if (!p) return;
+    const on = p === "all" ? DEFS.map((d) => d[0]) : p === "basic" ? ["phones", "comsec", "gnssx"] : [];
+    S.def = {};
+    on.forEach((k) => S.def[k] = true);
+    syncBoxes();
+    log2("g", "Preset applied: ".concat(e.target.textContent, "."));
+    render2();
+    drawMatrix2();
+  };
+  let pickT = null;
+  $("mx").onclick = (e) => {
+    const g = e.target.dataset.go;
+    if (g) {
+      location.hash = "sim";
+      inject2(g);
+      render2();
+      return;
+    }
+    const tr = e.target.closest("tr[data-k]");
+    if (tr) {
+      pickT = tr.dataset.k;
+      explainInto2(pickT, $("mT"), $("mB"));
+      drawMatrix2();
+    }
+  };
+  const PAL = ["--c1", "--c2", "--c3", "--c4"];
+  let cat = "comms", W = {}, sel = [];
+  const words = ["", "Very low", "Low", "Medium", "High", "Very high"];
+  const PRE = { def: [5, 5, 2, 1, 4, 3], adv: [3, 3, 3, 4, 3, 5], ew: [5, 5, 1, 2, 4, 3], eq: [3, 3, 3, 3, 3, 3] };
+  $("tcat").innerHTML = Object.entries(TECH).map(([k, v]) => '<button data-c="'.concat(k, '">').concat(v.name, "</button>")).join("");
+  $("tcat").onclick = (e) => {
+    const c = e.target.dataset.c;
+    if (c) setCat2(c);
+  };
+  $("tw").oninput = (e) => {
+    const i = e.target.dataset.i;
+    if (i == null) return;
+    W[i] = +e.target.value;
+    $("wv" + i).textContent = e.target.value;
+    drawTech2();
+  };
+  $("tpre").onclick = (e) => {
+    const w = PRE[e.target.dataset.w];
+    if (!w) return;
+    TECH[cat].crit.forEach((_, i) => {
+      var _a;
+      W[i] = (_a = w[i]) != null ? _a : 3;
+    });
+    document.querySelectorAll("#tw input").forEach((inp) => {
+      inp.value = W[inp.dataset.i];
+      $("wv" + inp.dataset.i).textContent = inp.value;
+    });
+    drawTech2(true);
+  };
+  $("trank").onclick = (e) => {
+    const b = e.target.closest("button[data-n]");
+    if (!b) return;
+    const n = b.dataset.n, i = sel.indexOf(n);
+    if (i >= 0) sel.splice(i, 1);
+    else {
+      if (sel.length >= 4) sel.shift();
+      sel.push(n);
+    }
+    drawTech2();
+  };
+  const rro = new ResizeObserver(() => drawRadar2());
+  rro.observe($("radar"));
+  const VN = { jam: "Jamming", df: "Direction finding", gnss: "GNSS", sat: "Network / satcom", dev: "Device compromise", phish: "Phishing", supply: "Supply chain", info: "Information ops" };
+  let lv = "all", lc = "all";
+  $("lv").innerHTML = '<button data-v="all">All vectors</button>' + Object.entries(VN).map(([k, v]) => '<button data-v="'.concat(k, '">').concat(v, "</button>")).join("");
+  $("lc").innerHTML = '<option value="all">All conflicts</option>' + [...new Set(CASES.map((c) => c.c))].map((c) => "<option>".concat(esc(c), "</option>")).join("");
+  $("lv").onclick = (e) => {
+    const v = e.target.dataset.v;
+    if (v) {
+      lv = v;
+      drawLessons2();
+    }
+  };
+  $("lbars").onclick = (e) => {
+    const b = e.target.closest("button[data-v]");
+    if (b) {
+      lv = lv === b.dataset.v ? "all" : b.dataset.v;
+      drawLessons2();
+    }
+  };
+  $("lc").onchange = (e) => {
+    lc = e.target.value;
+    drawLessons2();
+  };
+  const TYPES = ["Doctrine", "Think tank", "Academic", "Industry", "Government"];
+  let rt = "all";
+  $("rt").innerHTML = '<button data-t="all">All types</button>' + TYPES.map((t) => '<button data-t="'.concat(t, '">').concat(t, "</button>")).join("");
+  $("rr").innerHTML = '<option value="all">All regions</option>' + [...new Set(LIB.map((r) => r[4]))].sort().map((r) => "<option>".concat(esc(r), "</option>")).join("");
+  $("rt").onclick = (e) => {
+    const t = e.target.dataset.t;
+    if (t) {
+      rt = t;
+      drawRes2();
+    }
+  };
+  $("rbars").onclick = (e) => {
+    const b = e.target.closest("button[data-t]");
+    if (b) {
+      rt = rt === b.dataset.t ? "all" : b.dataset.t;
+      drawRes2();
+    }
+  };
+  $("rq").oninput = drawRes2;
+  $("rr").onchange = drawRes2;
+  const KEY = "c2board-ready-v1";
+  let ans = {};
+  try {
+    ans = JSON.parse(localStorage.getItem(KEY) || "{}") || {};
+  } catch (e) {
+    ans = {};
+  }
+  $("rqs").innerHTML = READY.map(([a, qs], i) => '<h3 style="margin-top:14px">'.concat(a, "</h3>") + qs.map((q, j) => '<div class="q"><span>'.concat(q, '</span><div class="seg" role="radiogroup" aria-label="').concat(esc(q), '">').concat([["2", "Yes"], ["1", "Partly"], ["0", "No"]].map(([v, l]) => '<label><input type="radio" name="q'.concat(i, "_").concat(j, '" value="').concat(v, '" ').concat(ans["q".concat(i, "_").concat(j)] === v ? "checked" : "", ">").concat(l, "</label>")).join(""), "</div></div>")).join("")).join("");
+  $("rqs").onchange = (e) => {
+    if (e.target.name) {
+      ans[e.target.name] = e.target.value;
+      try {
+        localStorage.setItem(KEY, JSON.stringify(ans));
+      } catch (x) {
+      }
+      drawReady2();
+    }
+  };
+  $("rclr").onclick = () => {
+    ans = {};
+    try {
+      localStorage.removeItem(KEY);
+    } catch (x) {
+    }
+    document.querySelectorAll("#rqs input").forEach((i) => i.checked = false);
+    drawReady2();
+  };
+  $("rcopy").onclick = async () => {
+    const { sc, tot } = drawReady2();
+    const txt = "Company C2 readiness: ".concat(tot, "%\n") + sc.map(([a, s]) => "- ".concat(a, ": ").concat(Math.round(s), "%")).join("\n");
+    try {
+      await navigator.clipboard.writeText(txt);
+      $("rmsg").textContent = "Summary copied.";
+    } catch (x) {
+      $("rmsg").textContent = "Copy was blocked by the browser.";
+    }
+  };
+  const VIEWS = ["sim", "matrix", "tech", "lessons", "research", "readiness"];
+  addEventListener("hashchange", route2);
+  setCat2("comms");
+  drawReady2();
+  log2("g", "Board ready. All data is simulated.");
+  route2();
 }
 </script></body></html>
